@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import 'screens/shared/splash.dart';
+import 'core/di/service_locator.dart';
+import 'core/theme/theme.dart';
+import 'core/theme/tokens.dart';
+import 'features/auth/presentation/splash.dart';
 import 'state/app_state.dart';
-import 'theme/theme.dart';
-import 'theme/tokens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await setupServiceLocator();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

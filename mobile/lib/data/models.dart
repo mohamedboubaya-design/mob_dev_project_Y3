@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../widgets/icons.dart';
+import '../core/widgets/icons.dart';
 
 /// The 8 trades from the specification (section 4.2, F2).
 enum Category {
