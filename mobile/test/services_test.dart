@@ -1,21 +1,32 @@
+import 'package:fixy/core/database/db_helper.dart';
+import 'package:fixy/core/di/service_locator.dart';
 import 'package:fixy/data/local_store.dart';
 import 'package:fixy/data/models.dart';
 import 'package:fixy/data/seed.dart';
 import 'package:fixy/services/auth_service.dart';
-import 'package:fixy/services/favorite_service.dart';
 import 'package:fixy/services/provider_service.dart';
-import 'package:fixy/services/request_service.dart';
-import 'package:fixy/services/review_service.dart';
 import 'package:fixy/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   late AppState s;
 
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    await setupServiceLocator();
+    await DBHelper.openTestDatabase();
     s = await AppState.load();
+  });
+
+  tearDownAll(() async {
+    await DBHelper.closeDatabase();
   });
 
   Future<ServiceRequest> newRequest() async {
@@ -164,13 +175,19 @@ void main() {
   test('les données survivent à un redémarrage (rechargement depuis le stockage)', () async {
     final r = await newRequest();
     await s.toggleFavorite('p05');
+    // Verify SharedPreferences holds only lightweight flags, not collection JSON.
     final store = await LocalStore.open();
-    // Fresh services over the same storage = the app after a restart.
-    expect(LocalRequestService(store).byId(r.id)?.description, r.description);
-    expect(LocalFavoriteService(store).idsFor('c01'), contains('p05'));
-    expect(LocalAuthService(store).currentUser?.id, 'c01');
-    expect(LocalProviderService(store).all.length, 14);
-    expect(LocalReviewService(store).forProvider('p01'), isNotEmpty);
+    for (final legacyKey in StoreKeys.legacyCollectionKeys) {
+      expect(store.hasKey(legacyKey), isFalse);
+    }
+
+    // Fresh AppState over the same SQLite database + prefs = app after a restart.
+    final restarted = await AppState.load();
+    expect(restarted.requests.byId(r.id)?.description, r.description);
+    expect(restarted.favorites.idsFor('c01'), contains('p05'));
+    expect(restarted.auth.currentUser?.id, 'c01');
+    expect(restarted.providers.all.length, 14);
+    expect(restarted.reviews.forProvider('p01'), isNotEmpty);
   });
 
   test('profil prestataire : prix à 0 refusé', () async {

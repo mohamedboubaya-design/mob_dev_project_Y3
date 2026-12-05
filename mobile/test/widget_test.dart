@@ -1,3 +1,4 @@
+import 'package:fixy/core/database/db_helper.dart';
 import 'package:fixy/core/di/service_locator.dart';
 import 'package:fixy/core/models/return_result.dart';
 import 'package:fixy/core/widgets/my_confirmation_dialog.dart';
@@ -8,17 +9,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfiNoIsolate;
+  });
+
   testWidgets('FixyApp renders splash screen and transitions to onboarding',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
-    await setupServiceLocator();
-    final state = await AppState.load();
+    late AppState state;
+    await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({});
+      await setupServiceLocator();
+      await DBHelper.openTestDatabase();
+      state = await AppState.load();
+    });
+    addTearDown(() => tester.runAsync(DBHelper.closeDatabase));
 
     await tester.pumpWidget(
       ChangeNotifierProvider.value(

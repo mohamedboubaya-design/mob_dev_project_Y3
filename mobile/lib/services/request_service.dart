@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../core/di/service_locator.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
+import '../features/requests/data/repositories/request_db.dart';
 import 'auth_service.dart';
 
 /// The 4-status life cycle of a service request:
@@ -31,22 +35,37 @@ abstract class RequestService {
 }
 
 class LocalRequestService implements RequestService {
-  LocalRequestService(this._store) {
-    _items = [for (final j in _store.readList(StoreKeys.requests)) ServiceRequest.fromJson(j)];
+  LocalRequestService(this._store, {RequestDB? db})
+      : _db = db ?? (getIt.isRegistered<RequestDB>() ? getIt<RequestDB>() : RequestDB.instance) {
+    if (kIsWeb) {
+      _items = [for (final j in _store.readList(StoreKeys.requests)) ServiceRequest.fromJson(j)];
+    } else {
+      _items = [];
+    }
   }
 
   final LocalStore _store;
+  final RequestDB _db;
   late List<ServiceRequest> _items;
 
-  Future<void> _save() => _store.writeList(StoreKeys.requests, _items.map((r) => r.toJson()).toList());
+  Future<void> init() async {
+    if (kIsWeb) return;
+    _items = await _db.getAllRequests();
+  }
 
-  List<ServiceRequest> _sorted(Iterable<ServiceRequest> rs) => rs.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  Future<void> _saveWeb() =>
+      _store.writeList(StoreKeys.requests, _items.map((r) => r.toJson()).toList());
+
+  List<ServiceRequest> _sorted(Iterable<ServiceRequest> rs) =>
+      rs.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   @override
-  List<ServiceRequest> forClient(String clientId) => _sorted(_items.where((r) => r.clientId == clientId));
+  List<ServiceRequest> forClient(String clientId) =>
+      _sorted(_items.where((r) => r.clientId == clientId));
 
   @override
-  List<ServiceRequest> forProvider(String providerId) => _sorted(_items.where((r) => r.providerId == providerId));
+  List<ServiceRequest> forProvider(String providerId) =>
+      _sorted(_items.where((r) => r.providerId == providerId));
 
   @override
   ServiceRequest? byId(String id) {
@@ -86,7 +105,11 @@ class LocalRequestService implements RequestService {
       photo: photo,
     );
     _items.add(r);
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.insertRequest(r);
+    }
     return r;
   }
 
@@ -102,7 +125,11 @@ class LocalRequestService implements RequestService {
     _mustOwnAsProvider(r, providerId);
     if (r.status != RequestStatus.enAttente) throw FixyException('Seule une demande en attente peut être acceptée.');
     r.status = RequestStatus.acceptee;
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateRequest(r);
+    }
   }
 
   @override
@@ -112,7 +139,11 @@ class LocalRequestService implements RequestService {
     if (r.status != RequestStatus.enAttente) throw FixyException('Seule une demande en attente peut être refusée.');
     r.status = RequestStatus.annulee;
     r.cancelledBy = CancelledBy.prestataire;
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateRequest(r);
+    }
   }
 
   @override
@@ -121,7 +152,11 @@ class LocalRequestService implements RequestService {
     _mustOwnAsProvider(r, providerId);
     if (r.status != RequestStatus.acceptee) throw FixyException('Seule une demande acceptée peut être terminée.');
     r.status = RequestStatus.terminee;
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateRequest(r);
+    }
   }
 
   @override
@@ -133,17 +168,30 @@ class LocalRequestService implements RequestService {
     }
     r.status = RequestStatus.annulee;
     r.cancelledBy = CancelledBy.client;
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateRequest(r);
+    }
   }
 
   @override
   Future<void> markReviewed(String id) async {
-    _get(id).reviewed = true;
-    await _save();
+    final r = _get(id);
+    r.reviewed = true;
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateRequest(r);
+    }
   }
 
   Future<void> addAll(List<ServiceRequest> rs) async {
     _items.addAll(rs);
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.insertRequests(rs);
+    }
   }
 }

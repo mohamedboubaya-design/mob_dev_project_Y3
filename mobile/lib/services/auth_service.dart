@@ -1,9 +1,12 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
+import '../core/di/service_locator.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
+import '../features/auth/data/repositories/user_db.dart';
 
 /// Thrown by services with a message that can be shown to the user as is.
 class FixyException implements Exception {
@@ -23,18 +26,31 @@ abstract class AuthService {
   AppUser? byId(String id);
 }
 
-/// Accounts stored on the device. Passwords are kept as SHA-256 hashes, never in clear.
-/// (A real backend would use a slow salted hash such as bcrypt; that comes with Phase 5.)
+/// Accounts stored in SQLite (`users` table) on native platforms, with a
+/// SharedPreferences fallback on web (`kIsWeb`). Passwords stay SHA-256 hashed.
 class LocalAuthService implements AuthService {
-  LocalAuthService(this._store) {
-    _users = [for (final j in _store.readList(StoreKeys.users)) AppUser.fromJson(j)];
-    final id = _store.readString(StoreKeys.session);
-    _current = id == null ? null : byId(id);
+  LocalAuthService(this._store, {UserDB? db})
+      : _db = db ?? (getIt.isRegistered<UserDB>() ? getIt<UserDB>() : UserDB.instance) {
+    if (kIsWeb) {
+      _users = [for (final j in _store.readList(StoreKeys.users)) AppUser.fromJson(j)];
+      final id = _store.readString(StoreKeys.session);
+      _current = id == null ? null : byId(id);
+    } else {
+      _users = [];
+    }
   }
 
   final LocalStore _store;
+  final UserDB _db;
   late List<AppUser> _users;
   AppUser? _current;
+
+  Future<void> init() async {
+    if (kIsWeb) return;
+    _users = await _db.getAllUsers();
+    final id = _store.readString(StoreKeys.session);
+    _current = id == null ? null : byId(id);
+  }
 
   static String hash(String password) => sha256.convert(utf8.encode('fixy:$password')).toString();
 
@@ -59,7 +75,8 @@ class LocalAuthService implements AuthService {
     return null;
   }
 
-  Future<void> _save() => _store.writeList(StoreKeys.users, _users.map((u) => u.toJson()).toList());
+  Future<void> _saveWeb() =>
+      _store.writeList(StoreKeys.users, _users.map((u) => u.toJson()).toList());
 
   @override
   Future<AppUser> register({required String name, required String phone, String? email, required String password}) async {
@@ -80,7 +97,11 @@ class LocalAuthService implements AuthService {
       role: null,
     );
     _users.add(user);
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.insertUser(user);
+    }
     _current = user;
     await _store.writeString(StoreKeys.session, user.id);
     return user;
@@ -107,7 +128,11 @@ class LocalAuthService implements AuthService {
     final u = _current;
     if (u == null) throw FixyException('Session expirée. Reconnectez-vous.');
     u.role = role;
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateUser(u);
+    }
   }
 
   @override
@@ -116,7 +141,11 @@ class LocalAuthService implements AuthService {
     if (!validPhone(p)) throw FixyException('Numéro invalide. Exemple : 0550 12 34 56.');
     if (_users.any((u) => u.id != user.id && u.phone == p)) throw FixyException('Ce numéro est déjà utilisé.');
     user.phone = p;
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.updateUser(user);
+    }
   }
 
   @override
@@ -128,6 +157,10 @@ class LocalAuthService implements AuthService {
   /// Used by the seed to create demo accounts.
   Future<void> addAll(List<AppUser> users) async {
     _users.addAll(users);
-    await _save();
+    if (kIsWeb) {
+      await _saveWeb();
+    } else {
+      await _db.insertUsers(users);
+    }
   }
 }
