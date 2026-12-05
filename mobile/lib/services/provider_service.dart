@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../core/di/service_locator.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
+import '../features/providers/data/repositories/provider_db.dart';
 import 'auth_service.dart';
 
 enum SortBy {
@@ -83,12 +87,23 @@ abstract class ProviderService {
 }
 
 class LocalProviderService implements ProviderService {
-  LocalProviderService(this._store) {
-    _items = [for (final j in _store.readList(StoreKeys.providers)) Provider.fromJson(j)];
+  LocalProviderService(this._store, {ProviderDB? db})
+      : _db = db ?? (getIt.isRegistered<ProviderDB>() ? getIt<ProviderDB>() : ProviderDB.instance) {
+    if (kIsWeb) {
+      _items = [for (final j in _store.readList(StoreKeys.providers)) Provider.fromJson(j)];
+    } else {
+      _items = [];
+    }
   }
 
   final LocalStore _store;
+  final ProviderDB _db;
   late List<Provider> _items;
+
+  Future<void> init() async {
+    if (kIsWeb) return;
+    _items = await _db.getAllProviders();
+  }
 
   @override
   List<Provider> get all => List.unmodifiable(_items);
@@ -165,11 +180,19 @@ class LocalProviderService implements ProviderService {
     } else {
       _items[i] = p;
     }
-    await _store.writeList(StoreKeys.providers, _items.map((x) => x.toJson()).toList());
+    if (kIsWeb) {
+      await _store.writeList(StoreKeys.providers, _items.map((x) => x.toJson()).toList());
+    } else {
+      await _db.insertProvider(p);
+    }
   }
 
   Future<void> addAll(List<Provider> ps) async {
     _items.addAll(ps);
-    await _store.writeList(StoreKeys.providers, _items.map((x) => x.toJson()).toList());
+    if (kIsWeb) {
+      await _store.writeList(StoreKeys.providers, _items.map((x) => x.toJson()).toList());
+    } else {
+      await _db.insertProviders(ps);
+    }
   }
 }

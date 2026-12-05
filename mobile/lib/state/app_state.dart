@@ -1,8 +1,14 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/di/service_locator.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
 import '../data/seed.dart';
+import '../features/auth/data/repositories/user_db.dart';
+import '../features/favorites/data/repositories/favorite_db.dart';
+import '../features/providers/data/repositories/provider_db.dart';
+import '../features/requests/data/repositories/request_db.dart';
+import '../features/reviews/data/repositories/review_db.dart';
 import '../services/auth_service.dart';
 import '../services/favorite_service.dart';
 import '../services/provider_service.dart';
@@ -22,12 +28,32 @@ class AppState extends ChangeNotifier {
   final FavoriteService favorites;
 
   static Future<AppState> load() async {
+    await setupServiceLocator();
     final store = await LocalStore.open();
+
+    if (!kIsWeb) {
+      await _migrateLegacyCollectionsIfPresent(store);
+    }
+
     final auth = LocalAuthService(store);
     final providers = LocalProviderService(store);
     final requests = LocalRequestService(store);
     final reviews = LocalReviewService(store);
-    if (!store.readBool(StoreKeys.seeded)) {
+    final favorites = LocalFavoriteService(store);
+
+    if (!kIsWeb) {
+      await Future.wait([
+        auth.init(),
+        providers.init(),
+        requests.init(),
+        reviews.init(),
+        favorites.init(),
+      ]);
+    }
+
+    final needsSeed = !store.readBool(StoreKeys.seeded) ||
+        (!kIsWeb && providers.all.isEmpty);
+    if (needsSeed) {
       final seed = buildSeed(DateTime.now());
       await auth.addAll(seed.users);
       await providers.addAll(seed.providers);
@@ -35,13 +61,75 @@ class AppState extends ChangeNotifier {
       await requests.addAll(seed.requests);
       await store.writeBool(StoreKeys.seeded, true);
     }
-    return AppState._(store, auth, providers, requests, reviews, LocalFavoriteService(store));
+
+    if (!kIsWeb) {
+      await store.clearLegacyCollections();
+    }
+
+    return AppState._(store, auth, providers, requests, reviews, favorites);
   }
 
-  // ---------- session ----------
+  static Future<void> _migrateLegacyCollectionsIfPresent(LocalStore store) async {
+    if (store.hasKey(StoreKeys.users)) {
+      final users = [for (final j in store.readList(StoreKeys.users)) AppUser.fromJson(j)];
+      if (users.isNotEmpty) {
+        await (getIt.isRegistered<UserDB>() ? getIt<UserDB>() : UserDB.instance)
+            .insertUsers(users);
+      }
+    }
+    if (store.hasKey(StoreKeys.providers)) {
+      final list = [for (final j in store.readList(StoreKeys.providers)) Provider.fromJson(j)];
+      if (list.isNotEmpty) {
+        await (getIt.isRegistered<ProviderDB>() ? getIt<ProviderDB>() : ProviderDB.instance)
+            .insertProviders(list);
+      }
+    }
+    if (store.hasKey(StoreKeys.requests)) {
+      final list = [for (final j in store.readList(StoreKeys.requests)) ServiceRequest.fromJson(j)];
+      if (list.isNotEmpty) {
+        await (getIt.isRegistered<RequestDB>() ? getIt<RequestDB>() : RequestDB.instance)
+            .insertRequests(list);
+      }
+    }
+    if (store.hasKey(StoreKeys.reviews)) {
+      final list = [for (final j in store.readList(StoreKeys.reviews)) Review.fromJson(j)];
+      if (list.isNotEmpty) {
+        await (getIt.isRegistered<ReviewDB>() ? getIt<ReviewDB>() : ReviewDB.instance)
+            .insertReviews(list);
+      }
+    }
+    if (store.hasKey(StoreKeys.favorites)) {
+      final favDb = getIt.isRegistered<FavoriteDB>() ? getIt<FavoriteDB>() : FavoriteDB.instance;
+      for (final j in store.readList(StoreKeys.favorites)) {
+        final uid = j['userId'] as String?;
+        final pid = j['providerId'] as String?;
+        if (uid != null && pid != null) {
+          await favDb.addFavorite(uid, pid);
+        }
+      }
+    }
+    await store.clearLegacyCollections();
+  }
+
+  // ---------- session & lightweight flags ----------
+  static const supportedLocaleCodes = {'fr', 'ar', 'en'};
+
   AppUser? get user => auth.currentUser;
   bool get onboarded => _store.readBool(StoreKeys.onboarded);
   Future<void> finishOnboarding() => _store.writeBool(StoreKeys.onboarded, true);
+  String get locale {
+    final code = _store.locale;
+    return supportedLocaleCodes.contains(code) ? code : 'fr';
+  }
+
+  Future<void> setLocale(String value) {
+    final normalized = supportedLocaleCodes.contains(value) ? value : 'fr';
+    return _run(() => _store.writeLocale(normalized));
+  }
+
+  bool get notificationsEnabled => _store.notificationsEnabled;
+  Future<void> setNotificationsEnabled(bool value) =>
+      _run(() => _store.writeNotificationsEnabled(value));
 
   /// The signed-in provider's profile, if the user is a prestataire with a profile.
   Provider? get myProvider => user == null ? null : providers.byId(user!.id);

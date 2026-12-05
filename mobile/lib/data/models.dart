@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../widgets/icons.dart';
+import '../core/widgets/icons.dart';
 
 /// The 8 trades from the specification (section 4.2, F2).
 enum Category {
@@ -222,12 +222,15 @@ class ServiceRequest {
     required this.service,
     required this.description,
     required this.address,
+    this.latitude,
+    this.longitude,
     required this.scheduledAt,
     required this.createdAt,
     this.photo,
     this.status = RequestStatus.enAttente,
     this.cancelledBy,
     this.reviewed = false,
+    this.isSynced = true,
   });
 
   final String id;
@@ -238,6 +241,8 @@ class ServiceRequest {
   final String service;
   final String description;
   final String address;
+  double? latitude;
+  double? longitude;
   final DateTime scheduledAt;
   final DateTime createdAt;
 
@@ -246,6 +251,7 @@ class ServiceRequest {
   RequestStatus status;
   CancelledBy? cancelledBy;
   bool reviewed;
+  bool isSynced;
 
   /// "Refusée" is shown as a note on an Annulée request, so the spec's 4 badges stay.
   bool get refused => status == RequestStatus.annulee && cancelledBy == CancelledBy.prestataire;
@@ -259,12 +265,15 @@ class ServiceRequest {
     'service': service,
     'description': description,
     'address': address,
+    'latitude': latitude,
+    'longitude': longitude,
     'scheduledAt': scheduledAt.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
     'photo': photo,
     'status': status.name,
     'cancelledBy': cancelledBy?.name,
     'reviewed': reviewed,
+    'isSynced': isSynced,
   };
 
   factory ServiceRequest.fromJson(Map<String, dynamic> j) => ServiceRequest(
@@ -276,12 +285,15 @@ class ServiceRequest {
     service: j['service'],
     description: j['description'],
     address: j['address'],
+    latitude: (j['latitude'] as num?)?.toDouble(),
+    longitude: (j['longitude'] as num?)?.toDouble(),
     scheduledAt: DateTime.parse(j['scheduledAt']),
     createdAt: DateTime.parse(j['createdAt']),
     photo: j['photo'],
     status: RequestStatus.byName(j['status']),
     cancelledBy: j['cancelledBy'] == null ? null : CancelledBy.values.byName(j['cancelledBy']),
     reviewed: j['reviewed'] ?? false,
+    isSynced: j['isSynced'] ?? true,
   );
 }
 

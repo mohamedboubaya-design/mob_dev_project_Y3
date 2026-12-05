@@ -1,0 +1,62 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Fixy",
+  "@appTitle": {
+    "description": "Nom de l'application"
+  },
+  "appTagline": "Vos artisans de confiance en Algérie",
+  "navHome": "Accueil",
+  "navRequests": "Demandes",
+  "navFavorites": "Favoris",
+  "navReviews": "Avis",
+  "navProfile": "Profil",
+  "homeGreeting": "Bonjour {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPlaceholder": "Plombier, électricien, Hydra…",
+  "requestsTitle": "Mes demandes",
+  "favoritesTitle": "Favoris",
+  "settingsTitle": "Paramètres",
+  "myProfileTitle": "Mon profil",
+  "languageSectionTitle": "Langue / Language / اللغة",
+  "languageFrench": "Français",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "logout": "Se déconnecter",
+  "logoutConfirmTitle": "Se déconnecter ?",
+  "logoutConfirmBody": "Vous pourrez vous reconnecter avec votre numéro et votre mot de passe.",
+  "cancel": "Annuler",
+  "confirm": "Confirmer",
+  "save": "Enregistrer",
+  "call": "Appeler",
+  "add": "Ajouter",
+  "edit": "Modifier",
+  "delete": "Supprimer",
+  "options": "Options",
+  "roleClient": "Client",
+  "roleProvider": "Prestataire",
+  "editMyInfo": "Modifier mes informations",
+  "myInfoTitle": "Mes informations",
+  "fullNameLabel": "Nom complet",
+  "phoneLabel": "Téléphone",
+  "emailOptionalLabel": "E-mail (facultatif)",
+  "infoSavedToast": "Informations enregistrées",
+  "editProProfile": "Modifier mon profil professionnel",
+  "viewPublicProfile": "Voir mon profil public",
+  "savedAddresses": "Adresses enregistrées",
+  "savedAddressesEmpty": "Ajoutez votre domicile pour remplir vos demandes plus vite.",
+  "notifications": "Notifications",
+  "notifyNewRequests": "Nouvelles demandes",
+  "notifyRequestUpdates": "Réponses à mes demandes",
+  "notifyPromos": "Conseils et nouveautés Fixy",
+  "accountSection": "Compte",
+  "privacyTitle": "Confidentialité",
+  "privacySubtitle": "Votre numéro n’est visible que par les artisans à qui vous écrivez.",
+  "aboutTitle": "À propos de Fixy",
+  "aboutSubtitle": "Version MVP 1.0 · Vos artisans de confiance en Algérie"
+}

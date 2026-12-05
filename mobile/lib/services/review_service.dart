@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../core/di/service_locator.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
+import '../features/reviews/data/repositories/review_db.dart';
 import 'auth_service.dart';
 
 abstract class ReviewService {
@@ -9,13 +13,25 @@ abstract class ReviewService {
 }
 
 class LocalReviewService implements ReviewService {
-  LocalReviewService(this._store) {
-    _items = [for (final j in _store.readList(StoreKeys.reviews)) Review.fromJson(j)];
+  LocalReviewService(this._store, {ReviewDB? db})
+      : _db = db ?? (getIt.isRegistered<ReviewDB>() ? getIt<ReviewDB>() : ReviewDB.instance) {
+    if (kIsWeb) {
+      _items = [for (final j in _store.readList(StoreKeys.reviews)) Review.fromJson(j)];
+    } else {
+      _items = [];
+    }
   }
 
   final LocalStore _store;
+  final ReviewDB _db;
   late List<Review> _items;
   final _cache = <String, RatingSummary>{};
+
+  Future<void> init() async {
+    if (kIsWeb) return;
+    _items = await _db.getAllReviews();
+    _cache.clear();
+  }
 
   @override
   List<Review> forProvider(String providerId) =>
@@ -43,13 +59,21 @@ class LocalReviewService implements ReviewService {
     );
     _items.add(r);
     _cache.remove(request.providerId);
-    await _store.writeList(StoreKeys.reviews, _items.map((x) => x.toJson()).toList());
+    if (kIsWeb) {
+      await _store.writeList(StoreKeys.reviews, _items.map((x) => x.toJson()).toList());
+    } else {
+      await _db.insertReview(r);
+    }
     return r;
   }
 
   Future<void> addAll(List<Review> rs) async {
     _items.addAll(rs);
     _cache.clear();
-    await _store.writeList(StoreKeys.reviews, _items.map((x) => x.toJson()).toList());
+    if (kIsWeb) {
+      await _store.writeList(StoreKeys.reviews, _items.map((x) => x.toJson()).toList());
+    } else {
+      await _db.insertReviews(rs);
+    }
   }
 }
