@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' hide Provider;
 
-import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
 import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/shell.dart';
-import 'package:fixy/features/settings/presentation/settings.dart';
+import 'package:fixy/data/models.dart';
 import 'package:fixy/features/favorites/presentation/favorites.dart';
 import 'package:fixy/features/providers/presentation/home.dart';
 import 'package:fixy/features/requests/presentation/my_requests.dart';
+import 'package:fixy/features/settings/presentation/settings.dart';
+import 'package:fixy/l10n/app_localizations.dart';
+import 'package:fixy/state/app_state.dart';
 
-/// Client area: Accueil · Demandes · Favoris · Profil.
+/// Client area: Home · Requests · Favorites · Profile.
 class ClientShell extends StatelessWidget {
   const ClientShell({super.key, this.initial = 0});
   final int initial;
@@ -18,14 +19,38 @@ class ClientShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final toRate = s.myRequests.where((r) => r.status == RequestStatus.terminee && !r.reviewed).length;
+    final l10n = AppLocalizations.of(context)!;
+    final toRate = s.myRequests
+        .where((r) => r.status == RequestStatus.terminee && !r.reviewed)
+        .length;
     return AppShell(
       initial: initial,
       items: [
-        const NavItem('Accueil', PhosphorIconsBold.house, PhosphorIconsFill.house, ClientHome()),
-        NavItem('Demandes', PhosphorIconsBold.clipboardText, PhosphorIconsFill.clipboardText, const MyRequestsScreen(), badge: toRate),
-        const NavItem('Favoris', PhosphorIconsBold.heart, PhosphorIconsFill.heart, FavoritesScreen()),
-        const NavItem('Profil', PhosphorIconsBold.user, PhosphorIconsFill.user, SettingsScreen()),
+        NavItem(
+          l10n.navHome,
+          PhosphorIconsBold.house,
+          PhosphorIconsFill.house,
+          const ClientHome(),
+        ),
+        NavItem(
+          l10n.navRequests,
+          PhosphorIconsBold.clipboardText,
+          PhosphorIconsFill.clipboardText,
+          const MyRequestsScreen(),
+          badge: toRate,
+        ),
+        NavItem(
+          l10n.navFavorites,
+          PhosphorIconsBold.heart,
+          PhosphorIconsFill.heart,
+          const FavoritesScreen(),
+        ),
+        NavItem(
+          l10n.navProfile,
+          PhosphorIconsBold.user,
+          PhosphorIconsFill.user,
+          const SettingsScreen(),
+        ),
       ],
     );
   }

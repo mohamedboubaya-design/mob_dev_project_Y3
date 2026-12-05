@@ -112,11 +112,21 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- session & lightweight flags ----------
+  static const supportedLocaleCodes = {'fr', 'ar', 'en'};
+
   AppUser? get user => auth.currentUser;
   bool get onboarded => _store.readBool(StoreKeys.onboarded);
   Future<void> finishOnboarding() => _store.writeBool(StoreKeys.onboarded, true);
-  String get locale => _store.locale;
-  Future<void> setLocale(String value) => _run(() => _store.writeLocale(value));
+  String get locale {
+    final code = _store.locale;
+    return supportedLocaleCodes.contains(code) ? code : 'fr';
+  }
+
+  Future<void> setLocale(String value) {
+    final normalized = supportedLocaleCodes.contains(value) ? value : 'fr';
+    return _run(() => _store.writeLocale(normalized));
+  }
+
   bool get notificationsEnabled => _store.notificationsEnabled;
   Future<void> setNotificationsEnabled(bool value) =>
       _run(() => _store.writeNotificationsEnabled(value));

@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' hide Provider;
 
-import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+import 'package:fixy/core/router/router.dart';
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/util/format.dart';
 import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/kit.dart';
+import 'package:fixy/data/models.dart';
 import 'package:fixy/features/providers/presentation/address_sheet.dart';
-import 'package:fixy/features/providers/presentation/provider_profile.dart';
 import 'package:fixy/features/providers/presentation/provider_form.dart';
-import 'package:fixy/core/router/router.dart';
+import 'package:fixy/features/providers/presentation/provider_profile.dart';
+import 'package:fixy/l10n/app_localizations.dart';
+import 'package:fixy/state/app_state.dart';
 
 /// Screen 20: profile card, editable personal info, saved addresses,
-/// account settings, notification switches, "Se déconnecter".
+/// language selector, notification switches, account settings, logout.
 /// For a prestataire it also links to the profile editor (screen 18).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -22,6 +23,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    final l10n = AppLocalizations.of(context)!;
     final u = s.user;
     if (u == null) return const SizedBox.shrink();
     final pro = s.myProvider;
@@ -30,7 +32,7 @@ class SettingsScreen extends StatelessWidget {
     Future<void> save() => attempt(context, () => s.updateUser(u));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon profil')),
+      appBar: AppBar(title: Text(l10n.myProfileTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(S.gutter, S.xs, S.gutter, S.xl),
         children: [
@@ -50,15 +52,18 @@ class SettingsScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: C.turqWash, borderRadius: BorderRadius.circular(R.pill)),
-                        child: Text(isPro ? 'Prestataire · ${pro?.category.label ?? ''}' : 'Client', style: body(size: 12, weight: FontWeight.w700, color: C.turqText)),
+                        child: Text(
+                          isPro ? '${l10n.roleProvider} · ${pro?.category.label ?? ''}' : l10n.roleClient,
+                          style: body(size: 12, weight: FontWeight.w700, color: C.turqText),
+                        ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Modifier mes informations',
+                  tooltip: l10n.editMyInfo,
                   icon: const Icon(PhosphorIconsBold.pencilSimple, size: 20),
-                  onPressed: () => isPro ? push(context, const ProviderFormScreen.edit()) : _editInfo(context, s, u),
+                  onPressed: () => isPro ? push(context, const ProviderFormScreen.edit()) : _editInfo(context, s, u, l10n),
                 ),
               ],
             ),
@@ -66,20 +71,20 @@ class SettingsScreen extends StatelessWidget {
           if (isPro && pro != null) ...[
             const SizedBox(height: S.md),
             _Group(children: [
-              _Tile(icon: PhosphorIconsBold.notePencil, label: 'Modifier mon profil professionnel', onTap: () => push(context, const ProviderFormScreen.edit())),
-              _Tile(icon: PhosphorIconsBold.eye, label: 'Voir mon profil public', onTap: () => push(context, ProviderProfileScreen(providerId: pro.id, preview: true))),
+              _Tile(icon: PhosphorIconsBold.notePencil, label: l10n.editProProfile, onTap: () => push(context, const ProviderFormScreen.edit())),
+              _Tile(icon: PhosphorIconsBold.eye, label: l10n.viewPublicProfile, onTap: () => push(context, ProviderProfileScreen(providerId: pro.id, preview: true))),
             ]),
           ],
           if (!isPro) ...[
             const SizedBox(height: S.xl),
-            SectionHeader('Adresses enregistrées', action: 'Ajouter', onAction: () async {
+            SectionHeader(l10n.savedAddresses, action: l10n.add, onAction: () async {
               final a = await showAddressEditor(context);
               if (a == null) return;
               u.addresses = [...u.addresses, a];
               await save();
             }),
             if (u.addresses.isEmpty)
-              Text('Ajoutez votre domicile pour remplir vos demandes plus vite.', style: body(size: 14, color: C.inkSoft))
+              Text(l10n.savedAddressesEmpty, style: body(size: 14, color: C.inkSoft))
             else
               _Group(children: [
                 for (final (i, a) in u.addresses.indexed)
@@ -88,7 +93,7 @@ class SettingsScreen extends StatelessWidget {
                     label: a.label,
                     sub: a.full,
                     trailing: PopupMenuButton<String>(
-                      tooltip: 'Options',
+                      tooltip: l10n.options,
                       color: C.card,
                       icon: const Icon(PhosphorIconsBold.pencilSimple, size: 18, color: C.inkSoft),
                       onSelected: (v) async {
@@ -101,19 +106,52 @@ class SettingsScreen extends StatelessWidget {
                         }
                         await save();
                       },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Modifier')),
-                        PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'edit', child: Text(l10n.edit)),
+                        PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
                       ],
                     ),
                   ),
               ]),
           ],
           const SizedBox(height: S.xl),
-          const SectionHeader('Notifications'),
+          SectionHeader(l10n.languageSectionTitle),
+          AppCard(
+            child: Row(
+              children: [
+                const IconTile(icon: Icons.language_rounded, size: 34),
+                const SizedBox(width: S.md),
+                Expanded(
+                  child: Wrap(
+                    spacing: S.sm,
+                    runSpacing: S.sm,
+                    children: [
+                      ChoicePill(
+                        l10n.languageFrench,
+                        selected: s.locale == 'fr',
+                        onTap: () => s.setLocale('fr'),
+                      ),
+                      ChoicePill(
+                        l10n.languageArabic,
+                        selected: s.locale == 'ar',
+                        onTap: () => s.setLocale('ar'),
+                      ),
+                      ChoicePill(
+                        l10n.languageEnglish,
+                        selected: s.locale == 'en',
+                        onTap: () => s.setLocale('en'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: S.xl),
+          SectionHeader(l10n.notifications),
           _Group(children: [
             _SwitchTile(
-              label: isPro ? 'Nouvelles demandes' : 'Réponses à mes demandes',
+              label: isPro ? l10n.notifyNewRequests : l10n.notifyRequestUpdates,
               value: u.notifyRequests,
               onChanged: (v) {
                 u.notifyRequests = v;
@@ -121,7 +159,7 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
             _SwitchTile(
-              label: 'Conseils et nouveautés Fixy',
+              label: l10n.notifyPromos,
               value: u.notifyPromos,
               onChanged: (v) {
                 u.notifyPromos = v;
@@ -130,14 +168,21 @@ class SettingsScreen extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: S.xl),
-          const SectionHeader('Compte'),
+          SectionHeader(l10n.accountSection),
           _Group(children: [
-            _Tile(icon: PhosphorIconsBold.shieldCheck, label: 'Confidentialité', sub: 'Votre numéro n’est visible que par les artisans à qui vous écrivez.'),
-            _Tile(icon: PhosphorIconsBold.info, label: 'À propos de Fixy', sub: 'Version MVP 1.0 · Vos artisans de confiance en Algérie'),
+            _Tile(icon: PhosphorIconsBold.shieldCheck, label: l10n.privacyTitle, sub: l10n.privacySubtitle),
+            _Tile(icon: PhosphorIconsBold.info, label: l10n.aboutTitle, sub: l10n.aboutSubtitle),
           ]),
           const SizedBox(height: S.xl),
-          Btn.danger('Se déconnecter', icon: PhosphorIconsBold.signOut, onTap: () async {
-            if (await confirmDialog(context, title: 'Se déconnecter ?', text: 'Vous pourrez vous reconnecter avec votre numéro et votre mot de passe.', confirm: 'Se déconnecter', danger: true) &&
+          Btn.danger(l10n.logout, icon: PhosphorIconsBold.signOut, onTap: () async {
+            if (await confirmDialog(
+                  context,
+                  title: l10n.logoutConfirmTitle,
+                  text: l10n.logoutConfirmBody,
+                  confirm: l10n.logout,
+                  cancel: l10n.cancel,
+                  danger: true,
+                ) &&
                 context.mounted) {
               await s.logout();
               if (context.mounted) goHome(context);
@@ -148,7 +193,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _editInfo(BuildContext context, AppState s, AppUser u) async {
+  Future<void> _editInfo(BuildContext context, AppState s, AppUser u, AppLocalizations l10n) async {
     final name = TextEditingController(text: u.name);
     final phone = TextEditingController(text: phoneFmt(u.phone));
     final email = TextEditingController(text: u.email ?? '');
@@ -164,15 +209,15 @@ class SettingsScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Mes informations', style: title(size: 18)),
+                Text(l10n.myInfoTitle, style: title(size: 18)),
                 const SizedBox(height: S.lg),
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom complet'), textCapitalization: TextCapitalization.words),
+                TextField(controller: name, decoration: InputDecoration(labelText: l10n.fullNameLabel), textCapitalization: TextCapitalization.words),
                 const SizedBox(height: S.md),
-                TextField(controller: phone, decoration: const InputDecoration(labelText: 'Téléphone'), keyboardType: TextInputType.phone),
+                TextField(controller: phone, decoration: InputDecoration(labelText: l10n.phoneLabel), keyboardType: TextInputType.phone),
                 const SizedBox(height: S.md),
-                TextField(controller: email, decoration: const InputDecoration(labelText: 'E-mail (facultatif)'), keyboardType: TextInputType.emailAddress),
+                TextField(controller: email, decoration: InputDecoration(labelText: l10n.emailOptionalLabel), keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: S.xl),
-                Btn('Enregistrer', onTap: () => Navigator.pop(ctx, true)),
+                Btn(l10n.save, onTap: () => Navigator.pop(ctx, true)),
               ],
             ),
           ),
@@ -191,7 +236,7 @@ class SettingsScreen extends StatelessWidget {
         ..phone = before.$2
         ..email = before.$3;
     } else if (context.mounted) {
-      toast(context, 'Informations enregistrées');
+      toast(context, l10n.infoSavedToast);
     }
   }
 }

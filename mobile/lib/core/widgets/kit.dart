@@ -558,7 +558,7 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
   }
 }
 
-Future<bool> confirmDialog(BuildContext context, {required String title, required String text, required String confirm, bool danger = false}) async {
+Future<bool> confirmDialog(BuildContext context, {required String title, required String text, required String confirm, String cancel = 'Retour', bool danger = false}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -569,7 +569,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
       actions: [
         Row(
           children: [
-            Expanded(child: Btn.outline('Retour', compact: true, onTap: () => Navigator.pop(ctx, false))),
+            Expanded(child: Btn.outline(cancel, compact: true, onTap: () => Navigator.pop(ctx, false))),
             const SizedBox(width: S.sm),
             Expanded(
               child: danger

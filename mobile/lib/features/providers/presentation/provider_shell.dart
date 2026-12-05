@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' hide Provider;
 
-import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
 import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/shell.dart';
-import 'package:fixy/features/reviews/presentation/provider_reviews.dart';
-import 'package:fixy/features/settings/presentation/settings.dart';
+import 'package:fixy/data/models.dart';
 import 'package:fixy/features/providers/presentation/dashboard.dart';
 import 'package:fixy/features/requests/presentation/manage_requests.dart';
+import 'package:fixy/features/reviews/presentation/provider_reviews.dart';
+import 'package:fixy/features/settings/presentation/settings.dart';
+import 'package:fixy/l10n/app_localizations.dart';
+import 'package:fixy/state/app_state.dart';
 
-/// Prestataire area: Accueil · Demandes · Avis · Profil.
+/// Prestataire area: Home · Requests · Reviews · Profile.
 class ProviderShell extends StatelessWidget {
   const ProviderShell({super.key, this.initial = 0});
   final int initial;
@@ -18,13 +19,35 @@ class ProviderShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    final l10n = AppLocalizations.of(context)!;
     return AppShell(
       initial: initial,
       items: [
-        const NavItem('Accueil', PhosphorIconsBold.squaresFour, PhosphorIconsFill.squaresFour, ProviderDashboard()),
-        NavItem('Demandes', PhosphorIconsBold.clipboardText, PhosphorIconsFill.clipboardText, const ManageRequestsScreen(), badge: s.incomingCount(RequestStatus.enAttente)),
-        NavItem('Avis', PhosphorIconsBold.star, PhosphorIconsFill.star, ProviderReviewsScreen(providerId: s.user?.id ?? '', embedded: true)),
-        const NavItem('Profil', PhosphorIconsBold.user, PhosphorIconsFill.user, SettingsScreen()),
+        NavItem(
+          l10n.navHome,
+          PhosphorIconsBold.squaresFour,
+          PhosphorIconsFill.squaresFour,
+          const ProviderDashboard(),
+        ),
+        NavItem(
+          l10n.navRequests,
+          PhosphorIconsBold.clipboardText,
+          PhosphorIconsFill.clipboardText,
+          const ManageRequestsScreen(),
+          badge: s.incomingCount(RequestStatus.enAttente),
+        ),
+        NavItem(
+          l10n.navReviews,
+          PhosphorIconsBold.star,
+          PhosphorIconsFill.star,
+          ProviderReviewsScreen(providerId: s.user?.id ?? '', embedded: true),
+        ),
+        NavItem(
+          l10n.navProfile,
+          PhosphorIconsBold.user,
+          PhosphorIconsFill.user,
+          const SettingsScreen(),
+        ),
       ],
     );
   }
