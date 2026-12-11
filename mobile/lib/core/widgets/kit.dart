@@ -8,6 +8,7 @@ import '../theme/theme.dart';
 import '../theme/tokens.dart';
 import '../util/format.dart';
 import 'icons.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 bool reduceMotion(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -361,7 +362,7 @@ class VerifiedBadge extends StatelessWidget {
   final bool compact;
   @override
   Widget build(BuildContext context) => compact
-      ? const Icon(PhosphorIconsFill.sealCheck, size: 17, color: C.turq, semanticLabel: 'Vérifié')
+      ? Icon(PhosphorIconsFill.sealCheck, size: 17, color: C.turq, semanticLabel: context.t.verified)
       : Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: C.turqWash, borderRadius: BorderRadius.circular(R.pill)),
@@ -371,7 +372,7 @@ class VerifiedBadge extends StatelessWidget {
               const Icon(PhosphorIconsFill.sealCheck, size: 14, color: C.turqText),
               const SizedBox(width: 4),
               Text(
-                'Vérifié',
+                context.t.verified,
                 style: body(size: 12, weight: FontWeight.w700, color: C.turqText),
               ),
             ],
@@ -450,7 +451,7 @@ class StatusPill extends StatelessWidget {
           Icon(icon, size: 13, color: fg),
           const SizedBox(width: 4),
           Text(
-            status.label,
+            context.t.stage(status),
             style: body(size: 12.5, weight: FontWeight.w700, color: fg, height: 1.2),
           ),
         ],
@@ -558,7 +559,7 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
   }
 }
 
-Future<bool> confirmDialog(BuildContext context, {required String title, required String text, required String confirm, String cancel = 'Retour', bool danger = false}) async {
+Future<bool> confirmDialog(BuildContext context, {required String title, required String text, required String confirm, String? cancel, bool danger = false}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -569,7 +570,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
       actions: [
         Row(
           children: [
-            Expanded(child: Btn.outline(cancel, compact: true, onTap: () => Navigator.pop(ctx, false))),
+            Expanded(child: Btn.outline(cancel ?? context.t.back, compact: true, onTap: () => Navigator.pop(ctx, false))),
             const SizedBox(width: S.sm),
             Expanded(
               child: danger

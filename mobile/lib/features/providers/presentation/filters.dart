@@ -8,6 +8,7 @@ import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/util/format.dart';
 import 'package:fixy/core/widgets/kit.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 8: profession, wilaya/commune chips, minimum rating, DA price
 /// slider, availability, sort. Returns the new query.
@@ -32,37 +33,37 @@ class _FiltersScreenState extends State<FiltersScreen> {
       backgroundColor: C.card,
       appBar: AppBar(
         backgroundColor: C.card,
-        title: const Text('Filtres'),
+        title: Text(context.t.filtersTitle),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: S.sm),
-            child: Btn.ghost('Réinitialiser', onTap: () => _set(ProviderQuery(text: _q.text))),
+            child: Btn.ghost(context.t.reset, onTap: () => _set(ProviderQuery(text: _q.text))),
           ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(S.gutter, S.sm, S.gutter, S.xl),
         children: [
-          _Section('Métier', Wrap(
+          _Section(context.t.filterTrade, Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              ChoicePill('Tous', selected: _q.category == null, onTap: () => _set(_q.copyWith(category: () => null))),
+              ChoicePill(context.t.allMasc, selected: _q.category == null, onTap: () => _set(_q.copyWith(category: () => null))),
               for (final c in Category.values)
-                ChoicePill(c.label, icon: c.icon, selected: _q.category == c, onTap: () => _set(_q.copyWith(category: () => c))),
+                ChoicePill(context.t.trade(c), icon: c.icon, selected: _q.category == c, onTap: () => _set(_q.copyWith(category: () => c))),
             ],
           )),
-          _Section('Wilaya', Wrap(
+          _Section(context.t.filterWilaya, Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              ChoicePill('Toutes', selected: _q.wilaya == null, onTap: () => _set(_q.copyWith(wilaya: () => null, communes: {}))),
+              ChoicePill(context.t.allFem, selected: _q.wilaya == null, onTap: () => _set(_q.copyWith(wilaya: () => null, communes: {}))),
               for (final w in wilayas.keys)
                 ChoicePill(w, selected: _q.wilaya == w, onTap: () => _set(_q.copyWith(wilaya: () => w, communes: {}))),
             ],
           )),
           if (_q.wilaya != null)
-            _Section('Communes', Wrap(
+            _Section(context.t.filterCommunes, Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
@@ -74,26 +75,26 @@ class _FiltersScreenState extends State<FiltersScreen> {
                   }),
               ],
             )),
-          _Section('Note minimale', Wrap(
+          _Section(context.t.minRating, Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final r in [0.0, 4.0, 4.5, 4.8])
-                ChoicePill(r == 0 ? 'Toutes' : '${rating1(r)}+ ★', selected: _q.minRating == r, onTap: () => _set(_q.copyWith(minRating: r))),
+                ChoicePill(r == 0 ? context.t.allFem : '${rating1(r)}+ ★', selected: _q.minRating == r, onTap: () => _set(_q.copyWith(minRating: r))),
             ],
           )),
           _Section(
-            'Prix indicatif maximum',
+            context.t.maxPrice,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_q.maxPrice == null ? 'Tous les prix' : 'Jusqu’à ${da(_q.maxPrice!)}', style: figs(size: 16, weight: FontWeight.w700, color: C.turqText)),
+                Text(_q.maxPrice == null ? context.t.allPrices : context.t.upTo(da(_q.maxPrice!)), style: figs(size: 16, weight: FontWeight.w700, color: C.turqText)),
                 Slider(
                   value: price,
                   min: 1000,
                   max: _maxSlider,
                   divisions: 38,
-                  label: price >= _maxSlider ? 'Tous' : da(price.round()),
+                  label: price >= _maxSlider ? context.t.allMasc : da(price.round()),
                   onChanged: (v) => _set(_q.copyWith(maxPrice: () => v >= _maxSlider ? null : v.round())),
                 ),
                 Row(
@@ -105,17 +106,17 @@ class _FiltersScreenState extends State<FiltersScreen> {
               ],
             ),
           ),
-          _Section('Disponibilité', Column(
+          _Section(context.t.availability, Column(
             children: [
-              _Check('Disponible aujourd’hui', _q.availableToday, (v) => _set(_q.copyWith(availableToday: v))),
-              _Check('Disponible le week-end', _q.weekend, (v) => _set(_q.copyWith(weekend: v))),
-              _Check('Accepte les urgences', _q.urgent, (v) => _set(_q.copyWith(urgent: v))),
+              _Check(context.t.availableToday, _q.availableToday, (v) => _set(_q.copyWith(availableToday: v))),
+              _Check(context.t.availableWeekend, _q.weekend, (v) => _set(_q.copyWith(weekend: v))),
+              _Check(context.t.acceptsUrgent, _q.urgent, (v) => _set(_q.copyWith(urgent: v))),
             ],
           )),
-          _Section('Trier par', Wrap(
+          _Section(context.t.sortBy, Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final s in SortBy.values) ChoicePill(s.label, selected: _q.sort == s, onTap: () => _set(_q.copyWith(sort: s)))],
+            children: [for (final s in SortBy.values) ChoicePill(context.t.order(s), selected: _q.sort == s, onTap: () => _set(_q.copyWith(sort: s)))],
           )),
         ],
       ),
@@ -124,7 +125,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
           padding: const EdgeInsets.fromLTRB(S.gutter, S.md, S.gutter, S.md),
           decoration: const BoxDecoration(color: C.card, border: Border(top: BorderSide(color: C.line))),
           child: Btn(
-            count == 0 ? 'Aucun résultat' : 'Afficher $count résultat${count > 1 ? 's' : ''}',
+            count == 0 ? context.t.noResults : context.t.showResults(count),
             onTap: count == 0 ? null : () => Navigator.pop(context, _q),
           ),
         ),

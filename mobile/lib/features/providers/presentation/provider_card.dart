@@ -11,6 +11,7 @@ import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/features/providers/presentation/provider_profile.dart';
 import 'package:fixy/core/router/router.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Search result card (screen 7): photo or default avatar, trade, rating,
 /// commune, indicative price, "Appeler" and "Voir le profil".
@@ -45,7 +46,7 @@ class ProviderCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(p.category.label, style: body(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
+                    Text(context.t.trade(p.category), style: body(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 10,
@@ -66,7 +67,7 @@ class ProviderCard extends StatelessWidget {
                           children: [
                             const Icon(PhosphorIconsBold.phone, size: 14, color: C.inkSoft),
                             const SizedBox(width: 3),
-                            Text(phoneFmt(p.phone), style: figs(size: 13.5, weight: FontWeight.w500, color: C.inkSoft)),
+                            Text(phoneLine(p.phone), style: figs(size: 13.5, weight: FontWeight.w500, color: C.inkSoft)),
                           ],
                         ),
                       ],
@@ -76,28 +77,28 @@ class ProviderCard extends StatelessWidget {
               ),
               _HeartButton(on: fav, onTap: () async {
                 final added = await s.toggleFavorite(p.id);
-                if (context.mounted) toast(context, added ? '${p.name} ajouté aux favoris' : 'Retiré des favoris');
+                if (context.mounted) toast(context, added ? context.t.favAddedNamed(p.name) : context.t.favRemoved);
               }),
             ],
           ),
           const SizedBox(height: S.md),
           Row(
             children: [
-              Text('À partir de ', style: body(size: 13.5, color: C.inkSoft)),
+              Text('${context.t.fromPrice} ', style: body(size: 13.5, color: C.inkSoft)),
               Text(da(p.fromPrice), style: figs(size: 15, weight: FontWeight.w700)),
               const Spacer(),
               if (p.available)
-                _Dot(color: C.green, label: 'Disponible')
+                _Dot(color: C.green, label: context.t.availableNow)
               else
-                _Dot(color: C.inkFaint, label: 'Occupé aujourd’hui'),
+                _Dot(color: C.inkFaint, label: context.t.busyToday),
             ],
           ),
           const SizedBox(height: S.md),
           Row(
             children: [
-              Expanded(child: Btn.accent('Appeler', icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, p.phone))),
+              Expanded(child: Btn.accent(context.t.call, icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, p.phone))),
               const SizedBox(width: S.sm),
-              Expanded(child: Btn.outline('Voir le profil', compact: true, onTap: open)),
+              Expanded(child: Btn.outline(context.t.viewProfile, compact: true, onTap: open)),
             ],
           ),
         ],
@@ -129,7 +130,7 @@ class _HeartButton extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
     scale: .85,
-    semanticLabel: on ? 'Retirer des favoris' : 'Ajouter aux favoris',
+    semanticLabel: on ? context.t.favRemove : context.t.favAdd,
     child: SizedBox(
       width: 40,
       height: 40,
@@ -172,7 +173,7 @@ class ProviderMiniCard extends StatelessWidget {
             ),
             const SizedBox(height: S.md),
             Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: title(size: 15)),
-            Text(p.category.label, style: body(size: 13, color: C.inkSoft)),
+            Text(context.t.trade(p.category), style: body(size: 13, color: C.inkSoft)),
             const SizedBox(height: 6),
             RatingLine(s.rating(p.id), size: 13),
             const SizedBox(height: 6),

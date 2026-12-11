@@ -46,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(u.name, style: title(size: 18)),
-                      Text(phoneFmt(u.phone), style: figs(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
+                      Text(phoneLine(u.phone), style: figs(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
                       if (u.email != null) Text(u.email!, style: body(size: 13.5, color: C.inkSoft)),
                       const SizedBox(height: 6),
                       Container(

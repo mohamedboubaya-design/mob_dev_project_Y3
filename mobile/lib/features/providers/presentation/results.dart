@@ -10,6 +10,7 @@ import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/features/providers/presentation/provider_card.dart';
 import 'package:fixy/core/router/router.dart';
 import 'package:fixy/features/providers/presentation/filters.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 7: search field, sort pills, active filters, provider cards.
 class ResultsScreen extends StatefulWidget {
@@ -40,17 +41,17 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final s = context.watch<AppState>();
     final results = s.search(_q);
     final chips = <(String, ProviderQuery)>[
-      if (_q.category != null) (_q.category!.label, _q.copyWith(category: () => null)),
+      if (_q.category != null) (context.t.trade(_q.category!), _q.copyWith(category: () => null)),
       if (_q.wilaya != null) (_q.wilaya!, _q.copyWith(wilaya: () => null, communes: {})),
       for (final c in _q.communes) (c, _q.copyWith(communes: {..._q.communes}..remove(c))),
       if (_q.minRating > 0) ('${_q.minRating.toStringAsFixed(1).replaceAll('.', ',')}+ ★', _q.copyWith(minRating: 0)),
       if (_q.maxPrice != null) ('≤ ${_q.maxPrice} DA', _q.copyWith(maxPrice: () => null)),
-      if (_q.availableToday) ('Disponible aujourd’hui', _q.copyWith(availableToday: false)),
-      if (_q.weekend) ('Week-end', _q.copyWith(weekend: false)),
-      if (_q.urgent) ('Urgences', _q.copyWith(urgent: false)),
+      if (_q.availableToday) (context.t.availableToday, _q.copyWith(availableToday: false)),
+      if (_q.weekend) (context.t.weekend, _q.copyWith(weekend: false)),
+      if (_q.urgent) (context.t.urgent, _q.copyWith(urgent: false)),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(_q.category?.label ?? 'Rechercher')),
+      appBar: AppBar(title: Text(_q.category == null ? context.t.search : context.t.trade(_q.category!))),
       body: Column(
         children: [
           Padding(
@@ -64,12 +65,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     textInputAction: TextInputAction.search,
                     onChanged: (v) => setState(() => _q = _q.copyWith(text: v)),
                     decoration: InputDecoration(
-                      hintText: 'Nom, métier, commune…',
+                      hintText: context.t.resultsHint,
                       prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 20),
                       suffixIcon: _text.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Effacer',
+                              tooltip: context.t.clear,
                               icon: const Icon(PhosphorIconsBold.x, size: 18),
                               onPressed: () => setState(() {
                                 _text.clear();
@@ -82,7 +83,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 const SizedBox(width: S.sm),
                 Pressable(
                   onTap: _openFilters,
-                  semanticLabel: 'Filtres',
+                  semanticLabel: context.t.filtersTitle,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -119,7 +120,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 for (final sort in SortBy.values)
                   Padding(
                     padding: const EdgeInsets.only(right: S.sm),
-                    child: ChoicePill(sort.label, selected: _q.sort == sort, onTap: () => setState(() => _q = _q.copyWith(sort: sort))),
+                    child: ChoicePill(context.t.order(sort), selected: _q.sort == sort, onTap: () => setState(() => _q = _q.copyWith(sort: sort))),
                   ),
               ],
             ),
@@ -136,7 +137,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     for (final (label, without) in chips)
                       Pressable(
                         onTap: () => setState(() => _q = without),
-                        semanticLabel: 'Retirer le filtre $label',
+                        semanticLabel: context.t.removeFilter(label),
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(10, 5, 7, 5),
                           decoration: BoxDecoration(color: C.turqWash, borderRadius: BorderRadius.circular(R.pill)),
@@ -159,7 +160,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                results.isEmpty ? 'Aucun artisan' : '${results.length} artisan${results.length > 1 ? 's' : ''}',
+                results.isEmpty ? context.t.noPros : context.t.prosCount(results.length),
                 style: body(size: 13.5, weight: FontWeight.w600, color: C.inkSoft),
               ),
             ),
@@ -169,9 +170,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 ? SingleChildScrollView(
                     child: EmptyState(
                       icon: PhosphorIconsBold.magnifyingGlass,
-                      title: 'Aucun artisan ne correspond',
-                      text: 'Essayez une autre commune, ou retirez quelques filtres.',
-                      action: _q.activeCount > 0 ? 'Effacer les filtres' : null,
+                      title: context.t.noMatchTitle,
+                      text: context.t.noMatchText,
+                      action: _q.activeCount > 0 ? context.t.clearFilters : null,
                       onAction: () => setState(() => _q = _q.cleared()),
                     ),
                   )

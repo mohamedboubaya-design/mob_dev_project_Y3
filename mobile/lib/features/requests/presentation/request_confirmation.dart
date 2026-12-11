@@ -10,6 +10,7 @@ import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/features/requests/presentation/request_detail.dart';
 import 'package:fixy/core/router/router.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 11: success message, provider summary, date/time/place,
 /// "Appeler le prestataire" and a details button.
@@ -30,10 +31,10 @@ class RequestConfirmationScreen extends StatelessWidget {
           children: [
             const Center(child: _SuccessBadge()),
             const SizedBox(height: S.xl),
-            Text('Demande envoyée !', textAlign: TextAlign.center, style: title(size: 26)),
+            Text(context.t.reqSent, textAlign: TextAlign.center, style: title(size: 26)),
             const SizedBox(height: S.sm),
             Text(
-              '${p.name} va recevoir votre demande. Vous verrez sa réponse dans « Demandes ». Pour aller plus vite, appelez-le.',
+              context.t.reqSentBody(p.name),
               textAlign: TextAlign.center,
               style: body(color: C.inkSoft),
             ),
@@ -52,7 +53,7 @@ class RequestConfirmationScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(p.name, style: title(size: 16)),
-                              Text(p.category.label, style: body(size: 13.5, color: C.inkSoft)),
+                              Text(context.t.trade(p.category), style: body(size: 13.5, color: C.inkSoft)),
                             ],
                           ),
                         ),
@@ -60,20 +61,20 @@ class RequestConfirmationScreen extends StatelessWidget {
                       ],
                     ),
                     const Divider(height: S.xl),
-                    InfoRow(icon: PhosphorIconsBold.wrench, label: 'Service', value: r.service),
-                    InfoRow(icon: PhosphorIconsBold.calendarBlank, label: 'Date', value: when(r.scheduledAt)),
-                    InfoRow(icon: PhosphorIconsBold.mapPin, label: 'Adresse', value: r.address),
-                    InfoRow(icon: PhosphorIconsBold.phone, label: 'Téléphone', value: phoneFmt(p.phone)),
+                    InfoRow(icon: PhosphorIconsBold.wrench, label: context.t.reqService, value: r.service),
+                    InfoRow(icon: PhosphorIconsBold.calendarBlank, label: context.t.dateLabel, value: when(r.scheduledAt)),
+                    InfoRow(icon: PhosphorIconsBold.mapPin, label: context.t.addressLabel, value: r.address),
+                    InfoRow(icon: PhosphorIconsBold.phone, label: context.t.phoneLabel, value: phoneLine(p.phone)),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: S.xl),
-            Btn.accent('Appeler le prestataire', icon: PhosphorIconsBold.phone, onTap: () => callPhone(context, p.phone)),
+            Btn.accent(context.t.callProvider, icon: PhosphorIconsBold.phone, onTap: () => callPhone(context, p.phone)),
             const SizedBox(height: S.sm),
-            Btn.outline('Voir les détails de la demande', onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r.id)))),
+            Btn.outline(context.t.seeRequestDetails, onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r.id)))),
             const SizedBox(height: S.sm),
-            Center(child: Btn.ghost('Retour à l’accueil', onTap: () => goHome(context))),
+            Center(child: Btn.ghost(context.t.backHome, onTap: () => goHome(context))),
           ],
         ),
       ),

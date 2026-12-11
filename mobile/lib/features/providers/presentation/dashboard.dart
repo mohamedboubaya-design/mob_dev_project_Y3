@@ -12,6 +12,7 @@ import 'package:fixy/core/widgets/shell.dart';
 import 'package:fixy/core/router/router.dart';
 import 'package:fixy/features/requests/presentation/manage_requests.dart';
 import 'package:fixy/features/providers/presentation/provider_form.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 16: photo, profile completion bar, 2×2 status counters,
 /// incoming request preview.
@@ -57,7 +58,7 @@ class ProviderDashboard extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    Text('${p.category.label} · ', style: body(size: 14, color: const Color(0xFFB7C4D3))),
+                                    Text('${context.t.trade(p.category)} · ', style: body(size: 14, color: const Color(0xFFB7C4D3))),
                                     const Icon(PhosphorIconsFill.star, size: 14, color: C.star),
                                     const SizedBox(width: 3),
                                     Text(

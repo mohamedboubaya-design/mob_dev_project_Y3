@@ -11,6 +11,7 @@ import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/features/providers/presentation/address_sheet.dart';
 import 'package:fixy/features/requests/presentation/request_confirmation.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 10: service, problem description, intervention address, date and
 /// time, optional problem photo, "Confirmer la demande".
@@ -55,9 +56,9 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
       initialDate: _day ?? now,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 60)),
-      helpText: 'Date d’intervention',
-      cancelText: 'Annuler',
-      confirmText: 'Valider',
+      helpText: context.t.reqDateHelp,
+      cancelText: context.t.cancel,
+      confirmText: context.t.validate,
     );
     if (d != null) setState(() => _day = d);
   }
@@ -66,9 +67,9 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     final t = await showTimePicker(
       context: context,
       initialTime: _time ?? const TimeOfDay(hour: 10, minute: 0),
-      helpText: 'Heure souhaitée',
-      cancelText: 'Annuler',
-      confirmText: 'Valider',
+      helpText: context.t.reqTimeHelp,
+      cancelText: context.t.cancel,
+      confirmText: context.t.validate,
       builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!),
     );
     if (t != null) setState(() => _time = t);
@@ -77,7 +78,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   Future<void> _submit() async {
     setState(() => _error = null);
     if (_when == null) {
-      setState(() => _error = 'Choisissez une date et une heure.');
+      setState(() => _error = context.t.reqPickDateTime);
       return;
     }
     setState(() => _busy = true);
@@ -105,7 +106,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     final addresses = s.user?.addresses ?? [];
     final services = [...p.services.map((e) => e.name), _other];
     return Scaffold(
-      appBar: AppBar(title: const Text('Demander un service')),
+      appBar: AppBar(title: Text(context.t.requestService)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(S.gutter, S.xs, S.gutter, S.xl),
         children: [
@@ -120,7 +121,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(p.name, style: title(size: 16)),
-                      Text('${p.category.label} · ${p.commune}', style: body(size: 13.5, color: C.inkSoft)),
+                      Text('${context.t.trade(p.category)} · ${p.commune}', style: body(size: 13.5, color: C.inkSoft)),
                     ],
                   ),
                 ),
@@ -128,7 +129,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
               ],
             ),
           ),
-          const _Label('Service'),
+          _Label(context.t.reqService),
           DropdownButtonFormField<String>(
             initialValue: _service,
             isExpanded: true,
@@ -141,7 +142,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   value: sv,
                   child: Row(
                     children: [
-                      Expanded(child: Text(sv, overflow: TextOverflow.ellipsis, style: body(weight: FontWeight.w500))),
+                      Expanded(child: Text(sv == _other ? context.t.reqOther : sv, overflow: TextOverflow.ellipsis, style: body(weight: FontWeight.w500))),
                       for (final rate in p.services.where((x) => x.name == sv)) Text(da(rate.priceDa), style: figs(size: 13.5, color: C.inkSoft)),
                     ],
                   ),
@@ -149,16 +150,16 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             ],
             onChanged: (v) => setState(() => _service = v!),
           ),
-          const _Label('Décrivez le problème'),
+          _Label(context.t.reqDescribe),
           TextField(
             controller: _desc,
             minLines: 3,
             maxLines: 6,
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Ex. : fuite sous l’évier de la cuisine depuis ce matin…'),
+            decoration: InputDecoration(hintText: context.t.reqDescribeHint),
           ),
-          const _Label('Adresse d’intervention'),
+          _Label(context.t.reqAddress),
           if (addresses.isNotEmpty) ...[
             Wrap(
               spacing: 8,
@@ -166,7 +167,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
               children: [
                 for (final a in addresses)
                   ChoicePill(a.label, icon: PhosphorIconsBold.mapPin, selected: _address.text == a.full, onTap: () => setState(() => _address.text = a.full)),
-                ChoicePill('Nouvelle', icon: PhosphorIconsBold.plus, selected: false, onTap: () async {
+                ChoicePill(context.t.reqNewAddress, icon: PhosphorIconsBold.plus, selected: false, onTap: () async {
                   final a = await showAddressEditor(context);
                   if (a == null || !context.mounted) return;
                   final u = s.user!;
@@ -183,21 +184,21 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             minLines: 1,
             maxLines: 2,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(hintText: 'Rue, bâtiment, commune', prefixIcon: Icon(PhosphorIconsBold.mapPin, size: 20)),
+            decoration: InputDecoration(hintText: context.t.reqAddressHint, prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: 20)),
           ),
-          const _Label('Date et heure souhaitées'),
+          _Label(context.t.reqDateTime),
           Row(
             children: [
-              Expanded(child: _PickerBox(icon: PhosphorIconsBold.calendarBlank, text: _day == null ? 'Date' : dayLabel(_day!), set: _day != null, onTap: _pickDay)),
+              Expanded(child: _PickerBox(icon: PhosphorIconsBold.calendarBlank, text: _day == null ? context.t.dateLabel : dayLabel(_day!), set: _day != null, onTap: _pickDay)),
               const SizedBox(width: S.sm),
-              Expanded(child: _PickerBox(icon: PhosphorIconsBold.clock, text: _time == null ? 'Heure' : _time!.format24, set: _time != null, onTap: _pickTime)),
+              Expanded(child: _PickerBox(icon: PhosphorIconsBold.clock, text: _time == null ? context.t.timeLabel : _time!.format24, set: _time != null, onTap: _pickTime)),
             ],
           ),
-          const _Label('Photo du problème (facultatif)'),
+          _Label(context.t.reqPhoto),
           _PhotoBox(
             photo: _photo,
             onTap: () async {
-              final ph = await pickPhoto(context, title: 'Photo du problème', allowRemove: _photo != null);
+              final ph = await pickPhoto(context, title: context.t.reqPhotoTitle, allowRemove: _photo != null);
               if (ph != null) setState(() => _photo = ph.isEmpty ? null : ph);
             },
           ),
@@ -218,7 +219,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(S.gutter, S.md, S.gutter, S.md),
           decoration: const BoxDecoration(color: C.card, border: Border(top: BorderSide(color: C.line))),
-          child: Btn('Confirmer la demande', loading: _busy, onTap: _submit),
+          child: Btn(context.t.reqConfirm, loading: _busy, onTap: _submit),
         ),
       ),
     );
@@ -271,7 +272,7 @@ class _PhotoBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    semanticLabel: photo == null ? 'Ajouter une photo' : 'Changer la photo',
+    semanticLabel: photo == null ? context.t.addPhoto : context.t.changePhoto,
     child: Container(
       height: photo == null ? 96 : 180,
       decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.lineStrong)),
@@ -282,7 +283,7 @@ class _PhotoBox extends StatelessWidget {
               children: [
                 const Icon(PhosphorIconsBold.camera, size: 26, color: C.inkSoft),
                 const SizedBox(height: 6),
-                Text('Ajouter une photo', style: body(size: 14, weight: FontWeight.w600, color: C.inkSoft)),
+                Text(context.t.addPhoto, style: body(size: 14, weight: FontWeight.w600, color: C.inkSoft)),
               ],
             )
           : Stack(
@@ -295,7 +296,7 @@ class _PhotoBox extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(color: C.navy.withValues(alpha: .8), borderRadius: BorderRadius.circular(R.pill)),
-                    child: Text('Changer', style: body(size: 12.5, color: C.white, weight: FontWeight.w700)),
+                    child: Text(context.t.change, style: body(size: 12.5, color: C.white, weight: FontWeight.w700)),
                   ),
                 ),
               ],
