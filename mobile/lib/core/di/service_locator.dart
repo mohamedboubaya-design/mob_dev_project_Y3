@@ -7,7 +7,9 @@ import '../../features/favorites/data/repositories/favorite_db.dart';
 import '../../features/providers/data/repositories/provider_db.dart';
 import '../../features/requests/data/repositories/request_db.dart';
 import '../../features/reviews/data/repositories/review_db.dart';
+import '../../features/providers/data/repositories/remote_provider_repository.dart';
 import '../database/db_helper.dart';
+import '../network/api_client.dart';
 
 final getIt = GetIt.instance;
 
@@ -40,5 +42,13 @@ Future<void> setupServiceLocator() async {
   }
   if (!getIt.isRegistered<FavoriteDB>()) {
     getIt.registerLazySingleton<FavoriteDB>(() => FavoriteDB.instance);
+  }
+  if (!getIt.isRegistered<ApiClient>()) {
+    getIt.registerLazySingleton<ApiClient>(() => ApiClient());
+  }
+  if (!getIt.isRegistered<RemoteProviderRepository>()) {
+    getIt.registerLazySingleton<RemoteProviderRepository>(
+      () => RemoteProviderRepository(getIt<ApiClient>()),
+    );
   }
 }

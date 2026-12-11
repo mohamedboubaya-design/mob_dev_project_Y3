@@ -47,6 +47,7 @@ dependencies:
   sqflite_common_ffi: ^2.3.6
   get_it: ^9.1.0
   intl: any
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

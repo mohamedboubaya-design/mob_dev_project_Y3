@@ -4,6 +4,7 @@ import '../core/di/service_locator.dart';
 import '../data/local_store.dart';
 import '../data/models.dart';
 import '../features/providers/data/repositories/provider_db.dart';
+import '../features/providers/data/repositories/remote_provider_repository.dart';
 import 'auth_service.dart';
 
 enum SortBy {
@@ -84,6 +85,7 @@ abstract class ProviderService {
   Provider? byId(String id);
   List<Provider> search(ProviderQuery q, double Function(String providerId) rating);
   Future<void> save(Provider p);
+  Future<bool> pullFromServer();
 }
 
 class LocalProviderService implements ProviderService {
@@ -185,6 +187,32 @@ class LocalProviderService implements ProviderService {
     } else {
       await _db.insertProvider(p);
     }
+  }
+
+  @override
+  Future<bool> pullFromServer() async {
+    if (!getIt.isRegistered<RemoteProviderRepository>()) return false;
+    final List<Provider> fresh;
+    try {
+      fresh = await getIt<RemoteProviderRepository>().fetchProviders();
+    } catch (_) {
+      return false;
+    }
+    if (fresh.isEmpty) return false;
+    for (final pro in fresh) {
+      final spot = _items.indexWhere((old) => old.id == pro.id);
+      if (spot == -1) {
+        _items.add(pro);
+      } else {
+        _items[spot] = pro;
+      }
+    }
+    if (kIsWeb) {
+      await _store.writeList(StoreKeys.providers, _items.map((x) => x.toJson()).toList());
+    } else {
+      await _db.insertProviders(fresh);
+    }
+    return true;
   }
 
   Future<void> addAll(List<Provider> ps) async {

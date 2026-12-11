@@ -66,7 +66,13 @@ class AppState extends ChangeNotifier {
       await store.clearLegacyCollections();
     }
 
-    return AppState._(store, auth, providers, requests, reviews, favorites);
+    final ready = AppState._(store, auth, providers, requests, reviews, favorites);
+    ready.refreshProviders();
+    return ready;
+  }
+
+  Future<void> refreshProviders() async {
+    if (await providers.pullFromServer()) notifyListeners();
   }
 
   static Future<void> _migrateLegacyCollectionsIfPresent(LocalStore store) async {
