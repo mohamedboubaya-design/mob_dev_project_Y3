@@ -12,6 +12,7 @@ import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/features/providers/presentation/provider_profile.dart';
 import 'package:fixy/features/reviews/presentation/review_form.dart';
 import 'package:fixy/core/router/router.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Full request: status, the other party, service details, photo, and the
 /// actions allowed for this role and status.
@@ -46,7 +47,7 @@ class RequestDetailScreen extends StatelessWidget {
                     children: [
                       Text(asProvider ? 'Client' : 'Prestataire', style: body(size: 12.5, color: C.inkSoft)),
                       Text(asProvider ? r.clientName : (p?.name ?? '—'), style: title(size: 16.5)),
-                      Text(phoneFmt(asProvider ? r.clientPhone : (p?.phone ?? '')), style: figs(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
+                      Text(phoneLine(asProvider ? r.clientPhone : (p?.phone ?? '')), style: figs(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
                     ],
                   ),
                 ),
@@ -127,9 +128,9 @@ class RequestDetailScreen extends StatelessWidget {
 }
 
 Future<void> cancelRequest(BuildContext context, AppState s, ServiceRequest r) async {
-  if (await confirmDialog(context, title: 'Annuler la demande ?', text: 'Le prestataire ne pourra plus l’accepter.', confirm: 'Annuler la demande', danger: true) &&
+  if (await confirmDialog(context, title: context.t.cancelRequestTitle, text: context.t.cancelRequestText, confirm: context.t.cancelRequestConfirm, danger: true) &&
       context.mounted) {
-    if (await attempt(context, () => s.cancel(r.id)) && context.mounted) toast(context, 'Demande annulée');
+    if (await attempt(context, () => s.cancel(r.id)) && context.mounted) toast(context, context.t.requestCancelled);
   }
 }
 

@@ -13,6 +13,7 @@ import 'package:fixy/core/widgets/shell.dart';
 import 'package:fixy/features/requests/presentation/request_detail.dart';
 import 'package:fixy/core/router/router.dart';
 import 'package:fixy/features/reviews/presentation/review_form.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 12: the client's requests with the 4 status badges and
 /// "Appeler" / "Annuler" / "Détails" / "Évaluer".
@@ -31,7 +32,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     final all = s.myRequests;
     final list = _filter == null ? all : all.where((r) => r.status == _filter).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes demandes')),
+      appBar: AppBar(title: Text(context.t.requestsTitle)),
       body: Column(
         children: [
           SizedBox(
@@ -40,8 +41,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: S.gutter),
               children: [
-                _pill('Toutes', null, all.length),
-                for (final st in RequestStatus.values) _pill(st.label, st, all.where((r) => r.status == st).length),
+                _pill(context.t.allFem, null, all.length),
+                for (final st in RequestStatus.values) _pill(context.t.stage(st), st, all.where((r) => r.status == st).length),
               ],
             ),
           ),
@@ -51,9 +52,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 ? SingleChildScrollView(
                     child: EmptyState(
                       icon: PhosphorIconsBold.clipboardText,
-                      title: all.isEmpty ? 'Aucune demande pour l’instant' : 'Rien ici',
-                      text: all.isEmpty ? 'Trouvez un artisan et envoyez-lui une demande : elle apparaîtra ici.' : 'Aucune demande avec ce statut.',
-                      action: all.isEmpty ? 'Trouver un artisan' : null,
+                      title: all.isEmpty ? context.t.noRequestsYet : context.t.nothingHere,
+                      text: all.isEmpty ? context.t.noRequestsText : context.t.noRequestsStatus,
+                      action: all.isEmpty ? context.t.findPro : null,
                       onAction: () => AppShell.of(context)?.go(0),
                     ),
                   )
@@ -101,7 +102,7 @@ class _RequestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p?.name ?? 'Prestataire', maxLines: 1, overflow: TextOverflow.ellipsis, style: title(size: 15.5)),
+                    Text(p?.name ?? context.t.roleProvider, maxLines: 1, overflow: TextOverflow.ellipsis, style: title(size: 15.5)),
                     Text(r.service, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(size: 13.5, color: C.inkSoft)),
                   ],
                 ),
@@ -117,23 +118,23 @@ class _RequestCard extends StatelessWidget {
               Text(when(r.scheduledAt), style: body(size: 13.5, weight: FontWeight.w600)),
               if (r.refused) ...[
                 const Spacer(),
-                Text('Refusée par l’artisan', style: body(size: 12.5, color: C.red, weight: FontWeight.w600)),
+                Text(context.t.refusedByPro, style: body(size: 12.5, color: C.red, weight: FontWeight.w600)),
               ],
               if (r.reviewed) ...[
                 const Spacer(),
                 const Icon(PhosphorIconsFill.star, size: 14, color: C.star),
                 const SizedBox(width: 3),
-                Text('Avis envoyé', style: body(size: 12.5, color: C.inkSoft, weight: FontWeight.w600)),
+                Text(context.t.reviewSent, style: body(size: 12.5, color: C.inkSoft, weight: FontWeight.w600)),
               ],
             ],
           ),
           const SizedBox(height: S.md),
           Row(
             children: [
-              if (canCall) ...[Expanded(child: Btn.accent('Appeler', icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, p.phone))), const SizedBox(width: S.sm)],
-              if (canRate) ...[Expanded(child: Btn('Évaluer', icon: PhosphorIconsBold.star, compact: true, onTap: () => push(context, ReviewFormScreen(requestId: r.id)))), const SizedBox(width: S.sm)],
-              if (canCancel && !canRate) ...[Expanded(child: Btn.danger('Annuler', compact: true, onTap: () => cancelRequest(context, s, r))), const SizedBox(width: S.sm)],
-              Expanded(child: Btn.outline('Détails', compact: true, onTap: details)),
+              if (canCall) ...[Expanded(child: Btn.accent(context.t.call, icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, p.phone))), const SizedBox(width: S.sm)],
+              if (canRate) ...[Expanded(child: Btn(context.t.rate, icon: PhosphorIconsBold.star, compact: true, onTap: () => push(context, ReviewFormScreen(requestId: r.id)))), const SizedBox(width: S.sm)],
+              if (canCancel && !canRate) ...[Expanded(child: Btn.danger(context.t.cancel, compact: true, onTap: () => cancelRequest(context, s, r))), const SizedBox(width: S.sm)],
+              Expanded(child: Btn.outline(context.t.details, compact: true, onTap: details)),
             ],
           ),
         ],

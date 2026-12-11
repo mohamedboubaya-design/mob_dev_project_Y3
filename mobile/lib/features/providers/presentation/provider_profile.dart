@@ -13,6 +13,7 @@ import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/features/reviews/presentation/provider_reviews.dart';
 import 'package:fixy/core/router/router.dart';
 import 'package:fixy/features/requests/presentation/request_form.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 9: photo, verified badge, rating, phone number card, bio, DA rates,
 /// reviews, sticky "Appeler" and "Demander un service".
@@ -27,7 +28,7 @@ class ProviderProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final p = s.providers.byId(providerId);
-    if (p == null) return const Scaffold(body: Center(child: Text('Artisan introuvable.')));
+    if (p == null) return Scaffold(body: Center(child: Text(context.t.proNotFound)));
     final r = s.rating(p.id);
     final reviews = s.reviews.forProvider(p.id);
     final fav = s.isFavorite(p.id);
@@ -41,15 +42,15 @@ class ProviderProfileScreen extends StatelessWidget {
             backgroundColor: C.navy,
             foregroundColor: C.white,
             surfaceTintColor: Colors.transparent,
-            title: Text(preview ? 'Mon profil public' : p.name, style: title(size: 18, color: C.white)),
+            title: Text(preview ? context.t.myPublicProfile : p.name, style: title(size: 18, color: C.white)),
             actions: [
               if (isClient)
                 IconButton(
-                  tooltip: fav ? 'Retirer des favoris' : 'Ajouter aux favoris',
+                  tooltip: fav ? context.t.favRemove : context.t.favAdd,
                   icon: Icon(fav ? PhosphorIconsFill.heart : PhosphorIconsBold.heart, color: fav ? const Color(0xFFFF6B6F) : C.white),
                   onPressed: () async {
                     final added = await s.toggleFavorite(p.id);
-                    if (context.mounted) toast(context, added ? 'Ajouté aux favoris' : 'Retiré des favoris');
+                    if (context.mounted) toast(context, added ? context.t.favAdded : context.t.favRemoved);
                   },
                 ),
             ],
@@ -81,7 +82,7 @@ class ProviderProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${p.category.label} · ${p.commune}, ${p.wilaya}',
+                        '${context.t.trade(p.category)} · ${p.commune}, ${p.wilaya}',
                         textAlign: TextAlign.center,
                         style: body(color: C.inkSoft),
                       ),
@@ -92,9 +93,9 @@ class ProviderProfileScreen extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           if (p.verified) const VerifiedBadge(),
-                          _Tag(icon: PhosphorIconsBold.briefcase, text: '${plural(p.yearsExperience, 'an')} d’expérience'),
-                          if (p.urgent) const _Tag(icon: PhosphorIconsBold.lightning, text: 'Urgences'),
-                          if (p.availableWeekend) const _Tag(icon: PhosphorIconsBold.calendarBlank, text: 'Week-end'),
+                          _Tag(icon: PhosphorIconsBold.briefcase, text: context.t.yearsExperience(p.yearsExperience)),
+                          if (p.urgent) _Tag(icon: PhosphorIconsBold.lightning, text: context.t.urgent),
+                          if (p.availableWeekend) _Tag(icon: PhosphorIconsBold.calendarBlank, text: context.t.weekend),
                         ],
                       ),
                       const SizedBox(height: S.lg),
@@ -108,15 +109,15 @@ class ProviderProfileScreen extends StatelessWidget {
                       const SizedBox(height: S.md),
                       Rise(index: 1, child: _PhoneCard(p.phone)),
                       const SizedBox(height: S.xl),
-                      Text('À propos', style: title(size: 18)),
+                      Text(context.t.about, style: title(size: 18)),
                       const SizedBox(height: S.sm),
-                      Text(p.bio.isEmpty ? 'Cet artisan n’a pas encore ajouté de description.' : p.bio, style: body(color: p.bio.isEmpty ? C.inkSoft : C.ink)),
+                      Text(p.bio.isEmpty ? context.t.noBio : p.bio, style: body(color: p.bio.isEmpty ? C.inkSoft : C.ink)),
                       if (p.coverage.isNotEmpty) ...[
                         const SizedBox(height: S.md),
-                        Text('Intervient aussi à : ${p.coverage.join(', ')}', style: body(size: 14, color: C.inkSoft)),
+                        Text(context.t.alsoCovers(p.coverage.join(', ')), style: body(size: 14, color: C.inkSoft)),
                       ],
                       const SizedBox(height: S.xl),
-                      Text('Tarifs indicatifs', style: title(size: 18)),
+                      Text(context.t.indicativePrices, style: title(size: 18)),
                       const SizedBox(height: S.sm),
                       AppCard(
                         padding: const EdgeInsets.symmetric(horizontal: S.lg, vertical: S.sm),
@@ -139,24 +140,24 @@ class ProviderProfileScreen extends StatelessWidget {
                             if (p.services.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(S.md),
-                                child: Text('Aucun tarif renseigné.', style: body(color: C.inkSoft)),
+                                child: Text(context.t.noPrices, style: body(color: C.inkSoft)),
                               ),
                           ],
                         ),
                       ),
                       const SizedBox(height: S.sm),
                       Text(
-                        'Prix indicatifs, à confirmer par téléphone. Le paiement se fait directement avec l’artisan.',
+                        context.t.pricesNote,
                         style: body(size: 12.5, color: C.inkSoft),
                       ),
                       const SizedBox(height: S.xl),
                       SectionHeader(
-                        'Avis clients',
-                        action: reviews.isEmpty ? null : 'Tout voir (${reviews.length})',
+                        context.t.clientReviews,
+                        action: reviews.isEmpty ? null : context.t.seeAllCount(reviews.length),
                         onAction: () => push(context, ProviderReviewsScreen(providerId: p.id)),
                       ),
                       if (reviews.isEmpty)
-                        Text('Pas encore d’avis.', style: body(color: C.inkSoft))
+                        Text(context.t.noReviews, style: body(color: C.inkSoft))
                       else
                         for (final rv in reviews.take(3))
                           Padding(
@@ -184,12 +185,12 @@ class ProviderProfileScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       flex: 4,
-                      child: Btn.accent('Appeler', icon: PhosphorIconsBold.phone, onTap: () => callPhone(context, p.phone)),
+                      child: Btn.accent(context.t.call, icon: PhosphorIconsBold.phone, onTap: () => callPhone(context, p.phone)),
                     ),
                     const SizedBox(width: S.sm),
                     Expanded(
                       flex: 6,
-                      child: Btn('Demander un service', onTap: () => push(context, RequestFormScreen(provider: p))),
+                      child: Btn(context.t.requestService, onTap: () => push(context, RequestFormScreen(provider: p))),
                     ),
                   ],
                 ),
@@ -239,17 +240,17 @@ class _StatsRow extends StatelessWidget {
           Expanded(
             child: Pressable(
               onTap: onReviews,
-              semanticLabel: 'Voir les avis',
-              child: _Stat(top: r.count == 0 ? '–' : rating1(r.average), bottom: '${r.count} avis', star: true),
+              semanticLabel: context.t.seeReviews,
+              child: _Stat(top: r.count == 0 ? '–' : rating1(r.average), bottom: context.t.reviewsCount(r.count), star: true),
             ),
           ),
           const VerticalDivider(width: 1),
           Expanded(
-            child: _Stat(top: da(p.fromPrice), bottom: 'à partir de'),
+            child: _Stat(top: da(p.fromPrice), bottom: context.t.fromLabel),
           ),
           const VerticalDivider(width: 1),
           Expanded(
-            child: _Stat(top: '${p.yearsExperience} ans', bottom: 'd’expérience'),
+            child: _Stat(top: context.t.yearsShort(p.yearsExperience), bottom: context.t.experienceLabel),
           ),
         ],
       ),
@@ -294,17 +295,17 @@ class _PhoneCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Numéro direct', style: body(size: 13, color: C.inkSoft)),
-              Text(phoneFmt(phone), style: figs(size: 19, weight: FontWeight.w800)),
+              Text(context.t.directNumber, style: body(size: 13, color: C.inkSoft)),
+              Text(phoneLine(phone), style: figs(size: 19, weight: FontWeight.w800)),
             ],
           ),
         ),
         IconButton(
-          tooltip: 'Copier le numéro',
+          tooltip: context.t.copyNumber,
           icon: const Icon(PhosphorIconsBold.clipboardText, size: 20, color: C.navy),
           onPressed: () {
             Clipboard.setData(ClipboardData(text: phone));
-            toast(context, 'Numéro copié');
+            toast(context, context.t.numberCopied);
           },
         ),
       ],

@@ -11,6 +11,7 @@ import 'package:fixy/core/util/native.dart';
 import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/core/router/router.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 15 (registration) and screen 18 (edit): photo with
 /// "Ajouter une photo" / "Modifier la photo", name, phone, trade chips,
@@ -180,7 +181,7 @@ class _ProviderFormScreenState extends State<ProviderFormScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final c in Category.values) ChoicePill(c.label, icon: c.icon, selected: _category == c, onTap: () => setState(() => _category = c))],
+            children: [for (final c in Category.values) ChoicePill(context.t.trade(c), icon: c.icon, selected: _category == c, onTap: () => setState(() => _category = c))],
           ),
           const _Head('Zone d’intervention'),
           Text('Wilaya', style: body(size: 13.5, color: C.inkSoft)),

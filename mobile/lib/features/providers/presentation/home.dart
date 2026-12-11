@@ -15,6 +15,7 @@ import 'package:fixy/features/providers/presentation/address_sheet.dart';
 import 'package:fixy/features/providers/presentation/categories.dart';
 import 'package:fixy/features/providers/presentation/filters.dart';
 import 'package:fixy/features/providers/presentation/results.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 5: greeting, location pill, search bar with filter button,
 /// categories, popular artisans.
@@ -28,7 +29,7 @@ class ClientHome extends StatelessWidget {
     final s = context.watch<AppState>();
     final popular = s.popular();
     final hour = DateTime.now().hour;
-    final hello = hour < 5 || hour >= 18 ? 'Bonsoir' : 'Bonjour';
+    final dusk = hour < 5 || hour >= 18;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -53,9 +54,9 @@ class ClientHome extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('$hello ${s.user?.firstName ?? ''}', style: title(size: 24, color: C.white)),
+                                  Text(dusk ? context.t.homeGreetingEvening(s.user?.firstName ?? '') : context.t.homeGreeting(s.user?.firstName ?? ''), style: title(size: 24, color: C.white)),
                                   const SizedBox(height: 2),
-                                  Text('De quoi avez-vous besoin aujourd’hui ?', style: body(size: 14.5, color: const Color(0xFFB7C4D3))),
+                                  Text(context.t.homeQuestion, style: body(size: 14.5, color: const Color(0xFFB7C4D3))),
                                 ],
                               ),
                             ),
@@ -81,7 +82,7 @@ class ClientHome extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(S.gutter, S.xl, S.gutter, 0),
               sliver: SliverToBoxAdapter(
-                child: SectionHeader('Catégories', action: 'Tout voir', onAction: () => push(context, const CategoriesScreen())),
+                child: SectionHeader(context.t.homeCategories, action: context.t.seeAll, onAction: () => push(context, const CategoriesScreen())),
               ),
             ),
             SliverToBoxAdapter(
@@ -109,8 +110,8 @@ class ClientHome extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(S.gutter, S.xl, S.gutter, 0),
               sliver: SliverToBoxAdapter(
                 child: SectionHeader(
-                  'Artisans populaires',
-                  action: 'Tout voir',
+                  context.t.homePopular,
+                  action: context.t.seeAll,
                   onAction: () => push(context, ResultsScreen(initial: _base(s).copyWith(sort: SortBy.rating))),
                 ),
               ),
@@ -146,7 +147,7 @@ class _LocationPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    semanticLabel: 'Changer de localisation',
+    semanticLabel: context.t.changeLocation,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(color: C.navySoft, borderRadius: BorderRadius.circular(R.pill)),
@@ -156,7 +157,7 @@ class _LocationPill extends StatelessWidget {
           const Icon(PhosphorIconsFill.house, size: 15, color: C.turq),
           const SizedBox(width: 6),
           Text(
-            address?.short ?? 'Choisir une adresse',
+            address?.short ?? context.t.chooseAddress,
             style: body(size: 13.5, weight: FontWeight.w600, color: C.white),
           ),
           const SizedBox(width: 4),
@@ -177,7 +178,7 @@ class _SearchBar extends StatelessWidget {
         child: Pressable(
           onTap: onSearch,
           scale: .98,
-          semanticLabel: 'Rechercher un artisan',
+          semanticLabel: context.t.searchArtisan,
           child: Container(
             height: 52,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -188,7 +189,7 @@ class _SearchBar extends StatelessWidget {
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Text(
-                    'Plombier, électricien, peintre…',
+                    context.t.homeSearchHint,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: body(color: C.inkFaint),
@@ -202,7 +203,7 @@ class _SearchBar extends StatelessWidget {
       const SizedBox(width: S.sm),
       Pressable(
         onTap: onFilter,
-        semanticLabel: 'Filtres',
+        semanticLabel: context.t.filtersTitle,
         child: Container(
           width: 52,
           height: 52,
@@ -221,7 +222,7 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    semanticLabel: c.label,
+    semanticLabel: context.t.trade(c),
     child: SizedBox(
       width: 76,
       child: Column(
@@ -234,7 +235,7 @@ class _CategoryChip extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Text(
-            c.label,
+            context.t.trade(c),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: body(size: 12.5, weight: FontWeight.w600),
@@ -253,12 +254,12 @@ class _HowItWorks extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Comment ça marche', style: title(size: 16)),
+        Text(context.t.howItWorks, style: title(size: 16)),
         const SizedBox(height: S.md),
         for (final (icon, t) in [
-          (PhosphorIconsBold.magnifyingGlass, 'Choisissez un artisan selon les avis et les prix en DA.'),
-          (PhosphorIconsBold.phoneCall, 'Appelez-le directement, ou envoyez une demande.'),
-          (PhosphorIconsBold.star, 'Une fois le service terminé, laissez votre avis.'),
+          (PhosphorIconsBold.magnifyingGlass, context.t.howStep1),
+          (PhosphorIconsBold.phoneCall, context.t.howStep2),
+          (PhosphorIconsBold.star, context.t.howStep3),
         ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),

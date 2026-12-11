@@ -9,6 +9,7 @@ import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/kit.dart';
 import 'package:fixy/core/router/router.dart';
 import 'package:fixy/features/providers/presentation/results.dart';
+import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 6: 2-column grid of the 8 categories.
 class CategoriesScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class CategoriesScreen extends StatelessWidget {
                 children: [
                   IconTile(icon: c.icon, size: 50),
                   const Spacer(),
-                  Text(c.label, style: title(size: 16.5)),
+                  Text(context.t.trade(c), style: title(size: 16.5)),
                   const SizedBox(height: 2),
                   Text(n == 0 ? 'Bientôt' : '$n artisan${n > 1 ? 's' : ''}', style: body(size: 13.5, color: C.inkSoft)),
                 ],

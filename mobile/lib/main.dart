@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/di/service_locator.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/tokens.dart';
+import 'core/util/format.dart';
 import 'features/auth/presentation/splash.dart';
 import 'l10n/app_localizations.dart';
 import 'state/app_state.dart';
@@ -31,6 +32,7 @@ class FixyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localeCode = context.select<AppState, String>((s) => s.locale);
+    speakDates(localeCode);
     return MaterialApp(
       title: 'Fixy',
       onGenerateTitle: (context) =>

@@ -58,5 +58,219 @@
   "privacyTitle": "Confidentialité",
   "privacySubtitle": "Votre numéro n’est visible que par les artisans à qui vous écrivez.",
   "aboutTitle": "À propos de Fixy",
-  "aboutSubtitle": "Version MVP 1.0 · Vos artisans de confiance en Algérie"
+  "aboutSubtitle": "Version MVP 1.0 · Vos artisans de confiance en Algérie",
+  "homeGreetingEvening": "Bonsoir {name}",
+  "@homeGreetingEvening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeQuestion": "De quoi avez-vous besoin aujourd’hui ?",
+  "homeCategories": "Catégories",
+  "seeAll": "Tout voir",
+  "seeAllCount": "Tout voir ({count})",
+  "@seeAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homePopular": "Artisans populaires",
+  "changeLocation": "Changer de localisation",
+  "chooseAddress": "Choisir une adresse",
+  "searchArtisan": "Rechercher un artisan",
+  "homeSearchHint": "Plombier, électricien, peintre…",
+  "filtersTitle": "Filtres",
+  "howItWorks": "Comment ça marche",
+  "howStep1": "Choisissez un artisan selon les avis et les prix en DA.",
+  "howStep2": "Appelez-le directement, ou envoyez une demande.",
+  "howStep3": "Une fois le service terminé, laissez votre avis.",
+  "favAddedNamed": "{name} ajouté aux favoris",
+  "@favAddedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "favAdded": "Ajouté aux favoris",
+  "favRemoved": "Retiré des favoris",
+  "favAdd": "Ajouter aux favoris",
+  "favRemove": "Retirer des favoris",
+  "viewProfile": "Voir le profil",
+  "fromPrice": "À partir de",
+  "availableNow": "Disponible",
+  "busyToday": "Occupé aujourd’hui",
+  "verified": "Vérifié",
+  "reset": "Réinitialiser",
+  "filterTrade": "Métier",
+  "allMasc": "Tous",
+  "allFem": "Toutes",
+  "filterWilaya": "Wilaya",
+  "filterCommunes": "Communes",
+  "minRating": "Note minimale",
+  "maxPrice": "Prix indicatif maximum",
+  "availability": "Disponibilité",
+  "availableToday": "Disponible aujourd’hui",
+  "availableWeekend": "Disponible le week-end",
+  "acceptsUrgent": "Accepte les urgences",
+  "sortBy": "Trier par",
+  "noResults": "Aucun résultat",
+  "showResults": "{count, plural, =1{Afficher 1 résultat} other{Afficher {count} résultats}}",
+  "@showResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weekend": "Week-end",
+  "urgent": "Urgences",
+  "search": "Rechercher",
+  "resultsHint": "Nom, métier, commune…",
+  "clear": "Effacer",
+  "removeFilter": "Retirer le filtre {label}",
+  "@removeFilter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "noPros": "Aucun artisan",
+  "prosCount": "{count, plural, =1{1 artisan} other{{count} artisans}}",
+  "@prosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noMatchTitle": "Aucun artisan ne correspond",
+  "noMatchText": "Essayez une autre commune, ou retirez quelques filtres.",
+  "clearFilters": "Effacer les filtres",
+  "sortRecommended": "Recommandés",
+  "sortRating": "Mieux notés",
+  "sortPriceAsc": "Prix croissant",
+  "sortPriceDesc": "Prix décroissant",
+  "sortExperience": "Plus expérimentés",
+  "tradePlombier": "Plombier",
+  "tradeElectricien": "Électricien",
+  "tradeMacon": "Maçon",
+  "tradePeintre": "Peintre",
+  "tradeNettoyeur": "Nettoyeur",
+  "tradeMenuisier": "Menuisier",
+  "tradeClimatisation": "Climatisation",
+  "tradeSerrurier": "Serrurier",
+  "proNotFound": "Artisan introuvable.",
+  "myPublicProfile": "Mon profil public",
+  "yearsExperience": "{count, plural, =1{1 an d’expérience} other{{count} ans d’expérience}}",
+  "@yearsExperience": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "about": "À propos",
+  "noBio": "Cet artisan n’a pas encore ajouté de description.",
+  "alsoCovers": "Intervient aussi à : {places}",
+  "@alsoCovers": {
+    "placeholders": {
+      "places": {
+        "type": "String"
+      }
+    }
+  },
+  "indicativePrices": "Tarifs indicatifs",
+  "noPrices": "Aucun tarif renseigné.",
+  "pricesNote": "Prix indicatifs, à confirmer par téléphone. Le paiement se fait directement avec l’artisan.",
+  "clientReviews": "Avis clients",
+  "noReviews": "Pas encore d’avis.",
+  "requestService": "Demander un service",
+  "seeReviews": "Voir les avis",
+  "reviewsCount": "{count, plural, =1{1 avis} other{{count} avis}}",
+  "@reviewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fromLabel": "à partir de",
+  "yearsShort": "{count} ans",
+  "@yearsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "experienceLabel": "d’expérience",
+  "directNumber": "Numéro direct",
+  "copyNumber": "Copier le numéro",
+  "numberCopied": "Numéro copié",
+  "reqOther": "Autre (à préciser)",
+  "reqDateHelp": "Date d’intervention",
+  "reqTimeHelp": "Heure souhaitée",
+  "validate": "Valider",
+  "reqPickDateTime": "Choisissez une date et une heure.",
+  "reqService": "Service",
+  "reqDescribe": "Décrivez le problème",
+  "reqDescribeHint": "Ex. : fuite sous l’évier de la cuisine depuis ce matin…",
+  "reqAddress": "Adresse d’intervention",
+  "reqNewAddress": "Nouvelle",
+  "reqAddressHint": "Rue, bâtiment, commune",
+  "reqDateTime": "Date et heure souhaitées",
+  "dateLabel": "Date",
+  "timeLabel": "Heure",
+  "reqPhoto": "Photo du problème (facultatif)",
+  "reqPhotoTitle": "Photo du problème",
+  "reqConfirm": "Confirmer la demande",
+  "addPhoto": "Ajouter une photo",
+  "changePhoto": "Changer la photo",
+  "change": "Changer",
+  "reqSent": "Demande envoyée !",
+  "reqSentBody": "{name} va recevoir votre demande. Vous verrez sa réponse dans « Demandes ». Pour aller plus vite, appelez-le.",
+  "@reqSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addressLabel": "Adresse",
+  "callProvider": "Appeler le prestataire",
+  "seeRequestDetails": "Voir les détails de la demande",
+  "backHome": "Retour à l’accueil",
+  "statusPending": "En attente",
+  "statusAccepted": "Acceptée",
+  "statusDone": "Terminée",
+  "statusCancelled": "Annulée",
+  "allPrices": "Tous les prix",
+  "upTo": "Jusqu’à {amount}",
+  "@upTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noRequestsYet": "Aucune demande pour l’instant",
+  "nothingHere": "Rien ici",
+  "noRequestsText": "Trouvez un artisan et envoyez-lui une demande : elle apparaîtra ici.",
+  "noRequestsStatus": "Aucune demande avec ce statut.",
+  "findPro": "Trouver un artisan",
+  "refusedByPro": "Refusée par l’artisan",
+  "reviewSent": "Avis envoyé",
+  "rate": "Évaluer",
+  "details": "Détails",
+  "cancelRequestTitle": "Annuler la demande ?",
+  "cancelRequestText": "Le prestataire ne pourra plus l’accepter.",
+  "cancelRequestConfirm": "Annuler la demande",
+  "requestCancelled": "Demande annulée",
+  "back": "Retour"
 }
