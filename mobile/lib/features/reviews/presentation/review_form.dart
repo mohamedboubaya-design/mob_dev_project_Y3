@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:fixy/state/app_state.dart';
+import '../../requests/logic/requests_cubit.dart';
+import '../../providers/logic/providers_cubit.dart';
+import '../logic/reviews_cubit.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
@@ -22,7 +25,14 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
   final _text = TextEditingController();
   bool _busy = false;
 
-  static const _words = ['', 'Très décevant', 'Décevant', 'Correct', 'Très bien', 'Excellent'];
+  static const _words = [
+    '',
+    'Très décevant',
+    'Décevant',
+    'Correct',
+    'Très bien',
+    'Excellent',
+  ];
 
   @override
   void dispose() {
@@ -31,10 +41,13 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
   }
 
   Future<void> _send() async {
-    final s = context.read<AppState>();
-    final r = s.requests.byId(widget.requestId)!;
+    final requests = context.read<RequestsCubit>();
+    final r = requests.byId(widget.requestId)!;
     setState(() => _busy = true);
-    final ok = await attempt(context, () => s.addReview(r, _stars, _text.text));
+    final ok = await attempt(
+      context,
+      () => context.read<ReviewsCubit>().addReview(r, _stars, _text.text),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -45,10 +58,12 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final r = s.requests.byId(widget.requestId)!;
-    final p = s.providers.byId(r.providerId)!;
-    final others = s.reviews.forProvider(p.id);
+    final requests = context.watch<RequestsCubit>();
+    final providers = context.watch<ProvidersCubit>();
+    final reviews = context.watch<ReviewsCubit>();
+    final r = requests.byId(widget.requestId)!;
+    final p = providers.byId(r.providerId)!;
+    final others = reviews.forProvider(p.id);
     return Scaffold(
       appBar: AppBar(title: const Text('Votre avis')),
       body: ListView(
@@ -59,7 +74,11 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
               children: [
                 Avatar(photo: p.photo, size: 64),
                 const SizedBox(height: S.md),
-                Text('Comment s’est passé le service avec ${p.name} ?', textAlign: TextAlign.center, style: title(size: 18)),
+                Text(
+                  'Comment s’est passé le service avec ${p.name} ?',
+                  textAlign: TextAlign.center,
+                  style: title(size: 18),
+                ),
                 const SizedBox(height: 4),
                 Text(r.service, style: body(size: 14, color: C.inkSoft)),
                 const SizedBox(height: S.lg),
@@ -77,7 +96,13 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
                             duration: M.fast,
                             curve: M.spring,
                             scale: i <= _stars ? 1.08 : 1,
-                            child: Icon(i <= _stars ? PhosphorIconsFill.star : PhosphorIconsBold.star, size: 42, color: i <= _stars ? C.star : C.lineStrong),
+                            child: Icon(
+                              i <= _stars
+                                  ? PhosphorIconsFill.star
+                                  : PhosphorIconsBold.star,
+                              size: 42,
+                              color: i <= _stars ? C.star : C.lineStrong,
+                            ),
                           ),
                         ),
                       ),
@@ -89,7 +114,11 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
                   child: Text(
                     _stars == 0 ? 'Touchez une étoile' : _words[_stars],
                     key: ValueKey(_stars),
-                    style: body(size: 15, weight: FontWeight.w700, color: _stars == 0 ? C.inkFaint : C.ink),
+                    style: body(
+                      size: 15,
+                      weight: FontWeight.w700,
+                      color: _stars == 0 ? C.inkFaint : C.ink,
+                    ),
                   ),
                 ),
               ],
@@ -102,15 +131,25 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
             maxLines: 8,
             maxLength: 400,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Ponctualité, qualité du travail, prix… (facultatif)'),
+            decoration: const InputDecoration(
+              hintText: 'Ponctualité, qualité du travail, prix… (facultatif)',
+            ),
           ),
           const SizedBox(height: S.sm),
-          Btn('Envoyer mon avis', loading: _busy, onTap: _stars == 0 ? null : _send),
+          Btn(
+            'Envoyer mon avis',
+            loading: _busy,
+            onTap: _stars == 0 ? null : _send,
+          ),
           if (others.isNotEmpty) ...[
             const SizedBox(height: S.xxl),
             Text('Ce que disent les autres clients', style: title(size: 17)),
             const SizedBox(height: S.md),
-            for (final rv in others.take(4)) Padding(padding: const EdgeInsets.only(bottom: S.md), child: ReviewCard(rv)),
+            for (final rv in others.take(4))
+              Padding(
+                padding: const EdgeInsets.only(bottom: S.md),
+                child: ReviewCard(rv),
+              ),
           ],
         ],
       ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fixy/features/auth/logic/auth_cubit.dart';
+import 'package:fixy/features/providers/logic/providers_cubit.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
@@ -13,8 +15,9 @@ Future<void> showAddressSheet(BuildContext context) => showModalBottomSheet(
   context: context,
   isScrollControlled: true,
   builder: (ctx) {
-    final s = ctx.watch<AppState>();
-    final list = s.user?.addresses ?? [];
+    final auth = ctx.watch<AuthCubit>();
+    final providers = ctx.watch<ProvidersCubit>();
+    final list = auth.user?.addresses ?? [];
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.lg),
@@ -25,18 +28,27 @@ Future<void> showAddressSheet(BuildContext context) => showModalBottomSheet(
             Text('Où avez-vous besoin d’un artisan ?', style: title(size: 18)),
             const SizedBox(height: S.md),
             for (final a in list)
-              _AddressTile(a: a, selected: identical(a, s.location), onTap: () {
-                s.setLocation(a);
-                Navigator.pop(ctx);
-              }),
+              _AddressTile(
+                a: a,
+                selected: identical(a, providers.location),
+                onTap: () {
+                  providers.setLocation(a);
+                  Navigator.pop(ctx);
+                },
+              ),
             const SizedBox(height: S.sm),
-            Btn.outline('Ajouter une adresse', icon: PhosphorIconsBold.plus, onTap: () async {
-              final a = await showAddressEditor(ctx);
-              if (a == null || !ctx.mounted) return;
-              final u = s.user!;
-              u.addresses = [...u.addresses, a];
-              if (await attempt(ctx, () => s.updateUser(u))) s.setLocation(a);
-            }),
+            Btn.outline(
+              'Ajouter une adresse',
+              icon: PhosphorIconsBold.plus,
+              onTap: () async {
+                final a = await showAddressEditor(ctx);
+                if (a == null || !ctx.mounted) return;
+                final u = auth.user!;
+                u.addresses = [...u.addresses, a];
+                if (await attempt(ctx, () => auth.updateUser(u)))
+                  providers.setLocation(a);
+              },
+            ),
           ],
         ),
       ),
@@ -45,7 +57,11 @@ Future<void> showAddressSheet(BuildContext context) => showModalBottomSheet(
 );
 
 class _AddressTile extends StatelessWidget {
-  const _AddressTile({required this.a, required this.selected, required this.onTap});
+  const _AddressTile({
+    required this.a,
+    required this.selected,
+    required this.onTap,
+  });
   final SavedAddress a;
   final bool selected;
   final VoidCallback onTap;
@@ -58,22 +74,40 @@ class _AddressTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? C.turqWash : C.card,
         borderRadius: BorderRadius.circular(R.md),
-        border: Border.all(color: selected ? C.turq : C.line, width: selected ? 1.6 : 1),
+        border: Border.all(
+          color: selected ? C.turq : C.line,
+          width: selected ? 1.6 : 1,
+        ),
       ),
       child: Row(
         children: [
-          IconTile(icon: a.label.toLowerCase().contains('parent') ? PhosphorIconsBold.users : PhosphorIconsBold.houseLine, size: 38),
+          IconTile(
+            icon: a.label.toLowerCase().contains('parent')
+                ? PhosphorIconsBold.users
+                : PhosphorIconsBold.houseLine,
+            size: 38,
+          ),
           const SizedBox(width: S.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(a.label, style: body(size: 15, weight: FontWeight.w700)),
-                Text(a.full, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(size: 13, color: C.inkSoft)),
+                Text(
+                  a.full,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: body(size: 13, color: C.inkSoft),
+                ),
               ],
             ),
           ),
-          if (selected) const Icon(PhosphorIconsFill.checkCircle, color: C.turqText, size: 22),
+          if (selected)
+            const Icon(
+              PhosphorIconsFill.checkCircle,
+              color: C.turqText,
+              size: 22,
+            ),
         ],
       ),
     ),
@@ -81,7 +115,10 @@ class _AddressTile extends StatelessWidget {
 }
 
 /// Add or edit a saved address ("Domicile", "Parents", …).
-Future<SavedAddress?> showAddressEditor(BuildContext context, {SavedAddress? initial}) => showModalBottomSheet<SavedAddress>(
+Future<SavedAddress?> showAddressEditor(
+  BuildContext context, {
+  SavedAddress? initial,
+}) => showModalBottomSheet<SavedAddress>(
   context: context,
   isScrollControlled: true,
   builder: (ctx) => _AddressEditor(initial: initial),
@@ -113,7 +150,15 @@ class _AddressEditorState extends State<_AddressEditor> {
       setState(() => _error = 'Donnez un nom à l’adresse et indiquez la rue.');
       return;
     }
-    Navigator.pop(context, SavedAddress(label: _label.text.trim(), line: _line.text.trim(), commune: _commune, wilaya: _wilaya));
+    Navigator.pop(
+      context,
+      SavedAddress(
+        label: _label.text.trim(),
+        line: _line.text.trim(),
+        commune: _commune,
+        wilaya: _wilaya,
+      ),
+    );
   }
 
   @override
@@ -125,11 +170,27 @@ class _AddressEditorState extends State<_AddressEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.initial == null ? 'Nouvelle adresse' : 'Modifier l’adresse', style: title(size: 18)),
+            Text(
+              widget.initial == null
+                  ? 'Nouvelle adresse'
+                  : 'Modifier l’adresse',
+              style: title(size: 18),
+            ),
             const SizedBox(height: S.lg),
-            TextField(controller: _label, decoration: const InputDecoration(labelText: 'Nom (ex. Domicile, Parents)'), textCapitalization: TextCapitalization.sentences),
+            TextField(
+              controller: _label,
+              decoration: const InputDecoration(
+                labelText: 'Nom (ex. Domicile, Parents)',
+              ),
+              textCapitalization: TextCapitalization.sentences,
+            ),
             const SizedBox(height: S.md),
-            TextField(controller: _line, decoration: const InputDecoration(labelText: 'Rue, bâtiment, appartement')),
+            TextField(
+              controller: _line,
+              decoration: const InputDecoration(
+                labelText: 'Rue, bâtiment, appartement',
+              ),
+            ),
             const SizedBox(height: S.lg),
             Text('Wilaya', style: body(size: 14, weight: FontWeight.w700)),
             const SizedBox(height: S.sm),
@@ -138,10 +199,14 @@ class _AddressEditorState extends State<_AddressEditor> {
               runSpacing: 8,
               children: [
                 for (final w in wilayas.keys)
-                  ChoicePill(w, selected: w == _wilaya, onTap: () => setState(() {
-                    _wilaya = w;
-                    _commune = wilayas[w]!.first;
-                  })),
+                  ChoicePill(
+                    w,
+                    selected: w == _wilaya,
+                    onTap: () => setState(() {
+                      _wilaya = w;
+                      _commune = wilayas[w]!.first;
+                    }),
+                  ),
               ],
             ),
             const SizedBox(height: S.lg),
@@ -150,9 +215,27 @@ class _AddressEditorState extends State<_AddressEditor> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [for (final c in wilayas[_wilaya]!) ChoicePill(c, selected: c == _commune, onTap: () => setState(() => _commune = c))],
+              children: [
+                for (final c in wilayas[_wilaya]!)
+                  ChoicePill(
+                    c,
+                    selected: c == _commune,
+                    onTap: () => setState(() => _commune = c),
+                  ),
+              ],
             ),
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: S.md), child: Text(_error!, style: body(size: 13.5, color: C.red, weight: FontWeight.w600))),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: S.md),
+                child: Text(
+                  _error!,
+                  style: body(
+                    size: 13.5,
+                    color: C.red,
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
             const SizedBox(height: S.xl),
             Btn('Enregistrer', onTap: _save),
           ],

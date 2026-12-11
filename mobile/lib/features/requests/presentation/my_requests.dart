@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+
+import '../logic/requests_cubit.dart';
+import '../../providers/logic/providers_cubit.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/util/format.dart';
@@ -28,9 +31,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final s = context.watch<RequestsCubit>();
     final all = s.myRequests;
-    final list = _filter == null ? all : all.where((r) => r.status == _filter).toList();
+    final list = _filter == null
+        ? all
+        : all.where((r) => r.status == _filter).toList();
     return Scaffold(
       appBar: AppBar(title: Text(context.t.requestsTitle)),
       body: Column(
@@ -42,7 +47,12 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: S.gutter),
               children: [
                 _pill(context.t.allFem, null, all.length),
-                for (final st in RequestStatus.values) _pill(context.t.stage(st), st, all.where((r) => r.status == st).length),
+                for (final st in RequestStatus.values)
+                  _pill(
+                    context.t.stage(st),
+                    st,
+                    all.where((r) => r.status == st).length,
+                  ),
               ],
             ),
           ),
@@ -52,17 +62,27 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 ? SingleChildScrollView(
                     child: EmptyState(
                       icon: PhosphorIconsBold.clipboardText,
-                      title: all.isEmpty ? context.t.noRequestsYet : context.t.nothingHere,
-                      text: all.isEmpty ? context.t.noRequestsText : context.t.noRequestsStatus,
+                      title: all.isEmpty
+                          ? context.t.noRequestsYet
+                          : context.t.nothingHere,
+                      text: all.isEmpty
+                          ? context.t.noRequestsText
+                          : context.t.noRequestsStatus,
                       action: all.isEmpty ? context.t.findPro : null,
                       onAction: () => AppShell.of(context)?.go(0),
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.xl),
+                    padding: const EdgeInsets.fromLTRB(
+                      S.gutter,
+                      0,
+                      S.gutter,
+                      S.xl,
+                    ),
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: S.md),
-                    itemBuilder: (_, i) => Rise(index: i, child: _RequestCard(list[i])),
+                    itemBuilder: (_, i) =>
+                        Rise(index: i, child: _RequestCard(list[i])),
                   ),
           ),
         ],
@@ -72,7 +92,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
 
   Widget _pill(String label, RequestStatus? st, int n) => Padding(
     padding: const EdgeInsets.only(right: S.sm),
-    child: ChoicePill('$label · $n', selected: _filter == st, onTap: () => setState(() => _filter = st)),
+    child: ChoicePill(
+      '$label · $n',
+      selected: _filter == st,
+      onTap: () => setState(() => _filter = st),
+    ),
   );
 }
 
@@ -82,11 +106,13 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
-    final p = s.providers.byId(r.providerId);
+    final s = context.read<RequestsCubit>();
+    final p = context.read<ProvidersCubit>().byId(r.providerId);
     void details() => push(context, RequestDetailScreen(requestId: r.id));
     final canCall = p != null && r.status != RequestStatus.annulee;
-    final canCancel = r.status == RequestStatus.enAttente || r.status == RequestStatus.acceptee;
+    final canCancel =
+        r.status == RequestStatus.enAttente ||
+        r.status == RequestStatus.acceptee;
     final canRate = r.status == RequestStatus.terminee && !r.reviewed;
     return AppCard(
       onTap: details,
@@ -102,8 +128,18 @@ class _RequestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p?.name ?? context.t.roleProvider, maxLines: 1, overflow: TextOverflow.ellipsis, style: title(size: 15.5)),
-                    Text(r.service, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(size: 13.5, color: C.inkSoft)),
+                    Text(
+                      p?.name ?? context.t.roleProvider,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: title(size: 15.5),
+                    ),
+                    Text(
+                      r.service,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(size: 13.5, color: C.inkSoft),
+                    ),
                   ],
                 ),
               ),
@@ -113,28 +149,85 @@ class _RequestCard extends StatelessWidget {
           const SizedBox(height: S.md),
           Row(
             children: [
-              const Icon(PhosphorIconsBold.calendarBlank, size: 15, color: C.inkSoft),
+              const Icon(
+                PhosphorIconsBold.calendarBlank,
+                size: 15,
+                color: C.inkSoft,
+              ),
               const SizedBox(width: 5),
-              Text(when(r.scheduledAt), style: body(size: 13.5, weight: FontWeight.w600)),
+              Text(
+                when(r.scheduledAt),
+                style: body(size: 13.5, weight: FontWeight.w600),
+              ),
               if (r.refused) ...[
                 const Spacer(),
-                Text(context.t.refusedByPro, style: body(size: 12.5, color: C.red, weight: FontWeight.w600)),
+                Text(
+                  context.t.refusedByPro,
+                  style: body(
+                    size: 12.5,
+                    color: C.red,
+                    weight: FontWeight.w600,
+                  ),
+                ),
               ],
               if (r.reviewed) ...[
                 const Spacer(),
                 const Icon(PhosphorIconsFill.star, size: 14, color: C.star),
                 const SizedBox(width: 3),
-                Text(context.t.reviewSent, style: body(size: 12.5, color: C.inkSoft, weight: FontWeight.w600)),
+                Text(
+                  context.t.reviewSent,
+                  style: body(
+                    size: 12.5,
+                    color: C.inkSoft,
+                    weight: FontWeight.w600,
+                  ),
+                ),
               ],
             ],
           ),
           const SizedBox(height: S.md),
           Row(
             children: [
-              if (canCall) ...[Expanded(child: Btn.accent(context.t.call, icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, p.phone))), const SizedBox(width: S.sm)],
-              if (canRate) ...[Expanded(child: Btn(context.t.rate, icon: PhosphorIconsBold.star, compact: true, onTap: () => push(context, ReviewFormScreen(requestId: r.id)))), const SizedBox(width: S.sm)],
-              if (canCancel && !canRate) ...[Expanded(child: Btn.danger(context.t.cancel, compact: true, onTap: () => cancelRequest(context, s, r))), const SizedBox(width: S.sm)],
-              Expanded(child: Btn.outline(context.t.details, compact: true, onTap: details)),
+              if (canCall) ...[
+                Expanded(
+                  child: Btn.accent(
+                    context.t.call,
+                    icon: PhosphorIconsBold.phone,
+                    compact: true,
+                    onTap: () => callPhone(context, p.phone),
+                  ),
+                ),
+                const SizedBox(width: S.sm),
+              ],
+              if (canRate) ...[
+                Expanded(
+                  child: Btn(
+                    context.t.rate,
+                    icon: PhosphorIconsBold.star,
+                    compact: true,
+                    onTap: () =>
+                        push(context, ReviewFormScreen(requestId: r.id)),
+                  ),
+                ),
+                const SizedBox(width: S.sm),
+              ],
+              if (canCancel && !canRate) ...[
+                Expanded(
+                  child: Btn.danger(
+                    context.t.cancel,
+                    compact: true,
+                    onTap: () => cancelRequest(context, s, r),
+                  ),
+                ),
+                const SizedBox(width: S.sm),
+              ],
+              Expanded(
+                child: Btn.outline(
+                  context.t.details,
+                  compact: true,
+                  onTap: details,
+                ),
+              ),
             ],
           ),
         ],

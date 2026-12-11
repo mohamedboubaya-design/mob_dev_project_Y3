@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/di/service_locator.dart';
 import 'core/theme/theme.dart';
@@ -8,7 +8,9 @@ import 'core/theme/tokens.dart';
 import 'core/util/format.dart';
 import 'features/auth/presentation/splash.dart';
 import 'l10n/app_localizations.dart';
-import 'state/app_state.dart';
+import 'core/di/app_dependencies.dart';
+import 'core/notifications/fixy_messaging.dart';
+import 'features/settings/logic/locale_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,8 +24,21 @@ Future<void> main() async {
     ),
   );
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  final state = await AppState.load();
-  runApp(ChangeNotifierProvider.value(value: state, child: const FixyApp()));
+  final app = await AppDependencies.load();
+  await FixyMessaging.initialize(app.store);
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: app.auth),
+        BlocProvider.value(value: app.providers),
+        BlocProvider.value(value: app.requests),
+        BlocProvider.value(value: app.reviews),
+        BlocProvider.value(value: app.favorites),
+        BlocProvider.value(value: app.locale),
+      ],
+      child: const FixyApp(),
+    ),
+  );
 }
 
 class FixyApp extends StatelessWidget {
@@ -31,9 +46,12 @@ class FixyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localeCode = context.select<AppState, String>((s) => s.locale);
+    final localeCode = context.select<LocaleCubit, String>(
+      (c) => c.state.locale,
+    );
     speakDates(localeCode);
     return MaterialApp(
+      scaffoldMessengerKey: FixyMessaging.messengerKey,
       title: 'Fixy',
       onGenerateTitle: (context) =>
           AppLocalizations.of(context)?.appTitle ?? 'Fixy',

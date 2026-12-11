@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fixy/features/favorites/logic/favorites_cubit.dart';
 
-import 'package:fixy/state/app_state.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/kit.dart';
@@ -14,7 +14,7 @@ class FavoritesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final list = context.watch<AppState>().favoriteProviders;
+    final list = context.watch<FavoritesCubit>().favoriteProviders;
     return Scaffold(
       appBar: AppBar(title: const Text('Mes favoris')),
       body: list.isEmpty
@@ -30,10 +30,16 @@ class FavoritesScreen extends StatelessWidget {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(S.gutter, S.xs, S.gutter, S.xl),
+              padding: const EdgeInsets.fromLTRB(
+                S.gutter,
+                S.xs,
+                S.gutter,
+                S.xl,
+              ),
               itemCount: list.length,
               separatorBuilder: (_, _) => const SizedBox(height: S.md),
-              itemBuilder: (_, i) => Rise(index: i, child: ProviderCard(list[i])),
+              itemBuilder: (_, i) =>
+                  Rise(index: i, child: ProviderCard(list[i])),
             ),
     );
   }

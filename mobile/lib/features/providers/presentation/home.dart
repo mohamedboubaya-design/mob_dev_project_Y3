@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/data/models.dart';
+import 'package:fixy/features/auth/logic/auth_cubit.dart';
+import 'package:fixy/features/providers/logic/providers_cubit.dart';
 import 'package:fixy/services/provider_service.dart';
-import 'package:fixy/state/app_state.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
@@ -22,11 +24,13 @@ import 'package:fixy/l10n/tongue.dart';
 class ClientHome extends StatelessWidget {
   const ClientHome({super.key});
 
-  ProviderQuery _base(AppState s) => ProviderQuery(wilaya: s.location?.wilaya);
+  ProviderQuery _base(ProvidersCubit s) =>
+      ProviderQuery(wilaya: s.location?.wilaya);
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final s = context.watch<ProvidersCubit>();
+    final auth = context.watch<AuthCubit>();
     final popular = s.popular();
     final hour = DateTime.now().hour;
     final dusk = hour < 5 || hour >= 18;
@@ -39,12 +43,19 @@ class ClientHome extends StatelessWidget {
               child: Container(
                 decoration: const BoxDecoration(
                   color: C.navy,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(28),
+                  ),
                 ),
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(S.gutter, S.md, S.gutter, S.xl),
+                    padding: const EdgeInsets.fromLTRB(
+                      S.gutter,
+                      S.md,
+                      S.gutter,
+                      S.xl,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -54,9 +65,24 @@ class ClientHome extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(dusk ? context.t.homeGreetingEvening(s.user?.firstName ?? '') : context.t.homeGreeting(s.user?.firstName ?? ''), style: title(size: 24, color: C.white)),
+                                  Text(
+                                    dusk
+                                        ? context.t.homeGreetingEvening(
+                                            auth.user?.firstName ?? '',
+                                          )
+                                        : context.t.homeGreeting(
+                                            auth.user?.firstName ?? '',
+                                          ),
+                                    style: title(size: 24, color: C.white),
+                                  ),
                                   const SizedBox(height: 2),
-                                  Text(context.t.homeQuestion, style: body(size: 14.5, color: const Color(0xFFB7C4D3))),
+                                  Text(
+                                    context.t.homeQuestion,
+                                    style: body(
+                                      size: 14.5,
+                                      color: const Color(0xFFB7C4D3),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -64,13 +90,23 @@ class ClientHome extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: S.lg),
-                        _LocationPill(address: s.location, onTap: () => showAddressSheet(context)),
+                        _LocationPill(
+                          address: s.location,
+                          onTap: () => showAddressSheet(context),
+                        ),
                         const SizedBox(height: S.md),
                         _SearchBar(
-                          onSearch: () => push(context, ResultsScreen(initial: _base(s), autofocus: true)),
+                          onSearch: () => push(
+                            context,
+                            ResultsScreen(initial: _base(s), autofocus: true),
+                          ),
                           onFilter: () async {
-                            final q = await push<ProviderQuery>(context, FiltersScreen(initial: _base(s)));
-                            if (q != null && context.mounted) push(context, ResultsScreen(initial: q));
+                            final q = await push<ProviderQuery>(
+                              context,
+                              FiltersScreen(initial: _base(s)),
+                            );
+                            if (q != null && context.mounted)
+                              push(context, ResultsScreen(initial: q));
                           },
                         ),
                       ],
@@ -82,7 +118,11 @@ class ClientHome extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(S.gutter, S.xl, S.gutter, 0),
               sliver: SliverToBoxAdapter(
-                child: SectionHeader(context.t.homeCategories, action: context.t.seeAll, onAction: () => push(context, const CategoriesScreen())),
+                child: SectionHeader(
+                  context.t.homeCategories,
+                  action: context.t.seeAll,
+                  onAction: () => push(context, const CategoriesScreen()),
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -99,7 +139,12 @@ class ClientHome extends StatelessWidget {
                       index: i,
                       child: _CategoryChip(
                         c,
-                        onTap: () => push(context, ResultsScreen(initial: _base(s).copyWith(category: () => c))),
+                        onTap: () => push(
+                          context,
+                          ResultsScreen(
+                            initial: _base(s).copyWith(category: () => c),
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -112,7 +157,12 @@ class ClientHome extends StatelessWidget {
                 child: SectionHeader(
                   context.t.homePopular,
                   action: context.t.seeAll,
-                  onAction: () => push(context, ResultsScreen(initial: _base(s).copyWith(sort: SortBy.rating))),
+                  onAction: () => push(
+                    context,
+                    ResultsScreen(
+                      initial: _base(s).copyWith(sort: SortBy.rating),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -120,12 +170,18 @@ class ClientHome extends StatelessWidget {
               child: SizedBox(
                 height: 232,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    S.gutter,
+                    0,
+                    S.gutter,
+                    S.md,
+                  ),
                   scrollDirection: Axis.horizontal,
                   clipBehavior: Clip.none,
                   itemCount: popular.length,
                   separatorBuilder: (_, _) => const SizedBox(width: S.md),
-                  itemBuilder: (_, i) => Rise(index: i, child: ProviderMiniCard(popular[i])),
+                  itemBuilder: (_, i) =>
+                      Rise(index: i, child: ProviderMiniCard(popular[i])),
                 ),
               ),
             ),
@@ -150,7 +206,10 @@ class _LocationPill extends StatelessWidget {
     semanticLabel: context.t.changeLocation,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: C.navySoft, borderRadius: BorderRadius.circular(R.pill)),
+      decoration: BoxDecoration(
+        color: C.navySoft,
+        borderRadius: BorderRadius.circular(R.pill),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -161,7 +220,11 @@ class _LocationPill extends StatelessWidget {
             style: body(size: 13.5, weight: FontWeight.w600, color: C.white),
           ),
           const SizedBox(width: 4),
-          const Icon(PhosphorIconsBold.caretDown, size: 13, color: Color(0xFFB7C4D3)),
+          const Icon(
+            PhosphorIconsBold.caretDown,
+            size: 13,
+            color: Color(0xFFB7C4D3),
+          ),
         ],
       ),
     ),
@@ -182,10 +245,17 @@ class _SearchBar extends StatelessWidget {
           child: Container(
             height: 52,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(color: C.white, borderRadius: BorderRadius.circular(R.md)),
+            decoration: BoxDecoration(
+              color: C.white,
+              borderRadius: BorderRadius.circular(R.md),
+            ),
             child: Row(
               children: [
-                const Icon(PhosphorIconsBold.magnifyingGlass, size: 20, color: C.inkSoft),
+                const Icon(
+                  PhosphorIconsBold.magnifyingGlass,
+                  size: 20,
+                  color: C.inkSoft,
+                ),
                 const SizedBox(width: S.md),
                 Expanded(
                   child: Text(
@@ -207,8 +277,15 @@ class _SearchBar extends StatelessWidget {
         child: Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(color: C.turq, borderRadius: BorderRadius.circular(R.md)),
-          child: const Icon(PhosphorIconsBold.slidersHorizontal, color: C.navy, size: 22),
+          decoration: BoxDecoration(
+            color: C.turq,
+            borderRadius: BorderRadius.circular(R.md),
+          ),
+          child: const Icon(
+            PhosphorIconsBold.slidersHorizontal,
+            color: C.navy,
+            size: 22,
+          ),
         ),
       ),
     ],
@@ -230,7 +307,11 @@ class _CategoryChip extends StatelessWidget {
           Container(
             width: 62,
             height: 62,
-            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), boxShadow: lift),
+            decoration: BoxDecoration(
+              color: C.card,
+              borderRadius: BorderRadius.circular(R.md),
+              boxShadow: lift,
+            ),
             child: Icon(c.icon, color: C.navy, size: 27),
           ),
           const SizedBox(height: 7),

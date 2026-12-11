@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+
+import '../logic/requests_cubit.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/util/format.dart';
@@ -25,7 +27,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final s = context.watch<RequestsCubit>();
     final all = s.incoming;
     final list = all.where((r) => r.status == _tab).toList();
     return Scaffold(
@@ -41,7 +43,11 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
                 for (final st in RequestStatus.values)
                   Padding(
                     padding: const EdgeInsets.only(right: S.sm),
-                    child: ChoicePill('${st.label} · ${all.where((r) => r.status == st).length}', selected: _tab == st, onTap: () => setState(() => _tab = st)),
+                    child: ChoicePill(
+                      '${st.label} · ${all.where((r) => r.status == st).length}',
+                      selected: _tab == st,
+                      onTap: () => setState(() => _tab = st),
+                    ),
                   ),
               ],
             ),
@@ -64,10 +70,16 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(S.gutter, 0, S.gutter, S.xl),
+                    padding: const EdgeInsets.fromLTRB(
+                      S.gutter,
+                      0,
+                      S.gutter,
+                      S.xl,
+                    ),
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: S.md),
-                    itemBuilder: (_, i) => Rise(index: i, child: IncomingRequestCard(list[i])),
+                    itemBuilder: (_, i) =>
+                        Rise(index: i, child: IncomingRequestCard(list[i])),
                   ),
           ),
         ],
@@ -82,7 +94,7 @@ class IncomingRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
+    final s = context.read<RequestsCubit>();
     void details() => push(context, RequestDetailScreen(requestId: r.id));
     return AppCard(
       onTap: details,
@@ -98,7 +110,10 @@ class IncomingRequestCard extends StatelessWidget {
                   children: [
                     Text(r.service, style: title(size: 16)),
                     const SizedBox(height: 2),
-                    Text('${r.clientName} · ${ago(r.createdAt)}', style: body(size: 13.5, color: C.inkSoft)),
+                    Text(
+                      '${r.clientName} · ${ago(r.createdAt)}',
+                      style: body(size: 13.5, color: C.inkSoft),
+                    ),
                   ],
                 ),
               ),
@@ -109,63 +124,132 @@ class IncomingRequestCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(r.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: body(size: 14.5))),
+              Expanded(
+                child: Text(
+                  r.description,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: body(size: 14.5),
+                ),
+              ),
               if (r.photo != null) ...[
                 const SizedBox(width: S.md),
-                ClipRRect(borderRadius: BorderRadius.circular(R.sm), child: StoredImage(r.photo!, width: 72, height: 72)),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(R.sm),
+                  child: StoredImage(r.photo!, width: 72, height: 72),
+                ),
               ],
             ],
           ),
           const SizedBox(height: S.md),
           Row(
             children: [
-              const Icon(PhosphorIconsBold.calendarBlank, size: 15, color: C.inkSoft),
+              const Icon(
+                PhosphorIconsBold.calendarBlank,
+                size: 15,
+                color: C.inkSoft,
+              ),
               const SizedBox(width: 5),
-              Text(when(r.scheduledAt), style: body(size: 13.5, weight: FontWeight.w600)),
+              Text(
+                when(r.scheduledAt),
+                style: body(size: 13.5, weight: FontWeight.w600),
+              ),
             ],
           ),
           const SizedBox(height: 4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(PhosphorIconsBold.mapPin, size: 15, color: C.inkSoft)),
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(
+                  PhosphorIconsBold.mapPin,
+                  size: 15,
+                  color: C.inkSoft,
+                ),
+              ),
               const SizedBox(width: 5),
-              Expanded(child: Text(r.address, style: body(size: 13.5, color: C.inkSoft))),
+              Expanded(
+                child: Text(
+                  r.address,
+                  style: body(size: 13.5, color: C.inkSoft),
+                ),
+              ),
             ],
           ),
-          if (r.status == RequestStatus.enAttente || r.status == RequestStatus.acceptee) const SizedBox(height: S.md),
+          if (r.status == RequestStatus.enAttente ||
+              r.status == RequestStatus.acceptee)
+            const SizedBox(height: S.md),
           if (r.status == RequestStatus.enAttente)
             Row(
               children: [
                 Expanded(
-                  child: Btn.danger('Refuser', compact: true, onTap: () async {
-                    if (await confirmDialog(context, title: 'Refuser la demande ?', text: '${r.clientName} sera informé que vous n’êtes pas disponible.', confirm: 'Refuser', danger: true) &&
-                        context.mounted) {
-                      await attempt(context, () => s.refuse(r.id));
-                    }
-                  }),
+                  child: Btn.danger(
+                    'Refuser',
+                    compact: true,
+                    onTap: () async {
+                      if (await confirmDialog(
+                            context,
+                            title: 'Refuser la demande ?',
+                            text:
+                                '${r.clientName} sera informé que vous n’êtes pas disponible.',
+                            confirm: 'Refuser',
+                            danger: true,
+                          ) &&
+                          context.mounted) {
+                        await attempt(context, () => s.refuse(r.id));
+                      }
+                    },
+                  ),
                 ),
                 const SizedBox(width: S.sm),
                 Expanded(
-                  child: Btn('Accepter', icon: PhosphorIconsBold.check, compact: true, onTap: () async {
-                    if (await attempt(context, () => s.accept(r.id)) && context.mounted) {
-                      toast(context, 'Demande acceptée. Appelez ${r.clientName} pour confirmer.');
-                    }
-                  }),
+                  child: Btn(
+                    'Accepter',
+                    icon: PhosphorIconsBold.check,
+                    compact: true,
+                    onTap: () async {
+                      if (await attempt(context, () => s.accept(r.id)) &&
+                          context.mounted) {
+                        toast(
+                          context,
+                          'Demande acceptée. Appelez ${r.clientName} pour confirmer.',
+                        );
+                      }
+                    },
+                  ),
                 ),
               ],
             ),
           if (r.status == RequestStatus.acceptee)
             Row(
               children: [
-                Expanded(child: Btn.accent('Appeler le client', icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, r.clientPhone))),
+                Expanded(
+                  child: Btn.accent(
+                    'Appeler le client',
+                    icon: PhosphorIconsBold.phone,
+                    compact: true,
+                    onTap: () => callPhone(context, r.clientPhone),
+                  ),
+                ),
                 const SizedBox(width: S.sm),
                 Expanded(
-                  child: Btn.outline('Terminée', icon: PhosphorIconsBold.checkCircle, compact: true, onTap: () async {
-                    if (await confirmDialog(context, title: 'Service terminé ?', text: 'Le client pourra ensuite laisser son avis.', confirm: 'Oui, terminé') && context.mounted) {
-                      await attempt(context, () => s.finish(r.id));
-                    }
-                  }),
+                  child: Btn.outline(
+                    'Terminée',
+                    icon: PhosphorIconsBold.checkCircle,
+                    compact: true,
+                    onTap: () async {
+                      if (await confirmDialog(
+                            context,
+                            title: 'Service terminé ?',
+                            text: 'Le client pourra ensuite laisser son avis.',
+                            confirm: 'Oui, terminé',
+                          ) &&
+                          context.mounted) {
+                        await attempt(context, () => s.finish(r.id));
+                      }
+                    },
+                  ),
                 ),
               ],
             ),

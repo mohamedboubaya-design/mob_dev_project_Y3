@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+import 'package:fixy/features/auth/logic/auth_cubit.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
@@ -22,7 +23,10 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
   Future<void> _continue() async {
     setState(() => _busy = true);
-    final ok = await attempt(context, () => context.read<AppState>().chooseRole(_role!));
+    final ok = await attempt(
+      context,
+      () => context.read<AuthCubit>().chooseRole(_role!),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) goHome(context);
@@ -30,7 +34,7 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final name = context.watch<AppState>().user?.firstName ?? '';
+    final name = context.watch<AuthCubit>().user?.firstName ?? '';
     return Scaffold(
       backgroundColor: C.card,
       body: SafeArea(
@@ -41,7 +45,10 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
             children: [
               Text('Bienvenue $name !', style: title(size: 28)),
               const SizedBox(height: S.sm),
-              Text('Comment souhaitez-vous utiliser Fixy ?', style: body(color: C.inkSoft)),
+              Text(
+                'Comment souhaitez-vous utiliser Fixy ?',
+                style: body(color: C.inkSoft),
+              ),
               const SizedBox(height: S.xl),
               Rise(
                 child: _TypeCard(
@@ -64,7 +71,11 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
                 ),
               ),
               const Spacer(),
-              Btn('Continuer', loading: _busy, onTap: _role == null ? null : _continue),
+              Btn(
+                'Continuer',
+                loading: _busy,
+                onTap: _role == null ? null : _continue,
+              ),
             ],
           ),
         ),
@@ -74,7 +85,13 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 }
 
 class _TypeCard extends StatelessWidget {
-  const _TypeCard({required this.icon, required this.heading, required this.text, required this.selected, required this.onTap});
+  const _TypeCard({
+    required this.icon,
+    required this.heading,
+    required this.text,
+    required this.selected,
+    required this.onTap,
+  });
   final IconData icon;
   final String heading, text;
   final bool selected;
@@ -90,14 +107,20 @@ class _TypeCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? C.turqWash : C.card,
         borderRadius: BorderRadius.circular(R.md),
-        border: Border.all(color: selected ? C.turq : C.line, width: selected ? 2 : 1.2),
+        border: Border.all(
+          color: selected ? C.turq : C.line,
+          width: selected ? 2 : 1.2,
+        ),
       ),
       child: Row(
         children: [
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: selected ? C.turq : C.bg, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(
+              color: selected ? C.turq : C.bg,
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Icon(icon, color: C.navy, size: 26),
           ),
           const SizedBox(width: S.lg),
@@ -114,8 +137,21 @@ class _TypeCard extends StatelessWidget {
           AnimatedSwitcher(
             duration: M.fast,
             child: selected
-                ? const Icon(PhosphorIconsFill.checkCircle, key: ValueKey(1), color: C.turqText, size: 26)
-                : Container(key: const ValueKey(0), width: 24, height: 24, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.lineStrong, width: 1.6))),
+                ? const Icon(
+                    PhosphorIconsFill.checkCircle,
+                    key: ValueKey(1),
+                    color: C.turqText,
+                    size: 26,
+                  )
+                : Container(
+                    key: const ValueKey(0),
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: C.lineStrong, width: 1.6),
+                    ),
+                  ),
           ),
         ],
       ),

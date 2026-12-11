@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fixy/features/providers/logic/providers_cubit.dart';
+import 'package:fixy/features/favorites/logic/favorites_cubit.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/util/format.dart';
@@ -21,8 +23,9 @@ class ProviderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final fav = s.isFavorite(p.id);
+    final providers = context.watch<ProvidersCubit>();
+    final favorites = context.watch<FavoritesCubit>();
+    final fav = favorites.isFavorite(p.id);
     void open() => push(context, ProviderProfileScreen(providerId: p.id));
     return AppCard(
       onTap: open,
@@ -41,33 +44,68 @@ class ProviderCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Flexible(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: title(size: 16.5))),
-                        if (p.verified) ...[const SizedBox(width: 5), const VerifiedBadge(compact: true)],
+                        Flexible(
+                          child: Text(
+                            p.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: title(size: 16.5),
+                          ),
+                        ),
+                        if (p.verified) ...[
+                          const SizedBox(width: 5),
+                          const VerifiedBadge(compact: true),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(context.t.trade(p.category), style: body(size: 14, color: C.inkSoft, weight: FontWeight.w500)),
+                    Text(
+                      context.t.trade(p.category),
+                      style: body(
+                        size: 14,
+                        color: C.inkSoft,
+                        weight: FontWeight.w500,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 10,
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        RatingLine(s.rating(p.id)),
+                        RatingLine(providers.rating(p.id)),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(PhosphorIconsBold.mapPin, size: 14, color: C.inkSoft),
+                            const Icon(
+                              PhosphorIconsBold.mapPin,
+                              size: 14,
+                              color: C.inkSoft,
+                            ),
                             const SizedBox(width: 3),
-                            Text(p.commune, style: body(size: 13.5, color: C.inkSoft)),
+                            Text(
+                              p.commune,
+                              style: body(size: 13.5, color: C.inkSoft),
+                            ),
                           ],
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(PhosphorIconsBold.phone, size: 14, color: C.inkSoft),
+                            const Icon(
+                              PhosphorIconsBold.phone,
+                              size: 14,
+                              color: C.inkSoft,
+                            ),
                             const SizedBox(width: 3),
-                            Text(phoneLine(p.phone), style: figs(size: 13.5, weight: FontWeight.w500, color: C.inkSoft)),
+                            Text(
+                              phoneLine(p.phone),
+                              style: figs(
+                                size: 13.5,
+                                weight: FontWeight.w500,
+                                color: C.inkSoft,
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -75,17 +113,32 @@ class ProviderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _HeartButton(on: fav, onTap: () async {
-                final added = await s.toggleFavorite(p.id);
-                if (context.mounted) toast(context, added ? context.t.favAddedNamed(p.name) : context.t.favRemoved);
-              }),
+              _HeartButton(
+                on: fav,
+                onTap: () async {
+                  final added = await favorites.toggleFavorite(p.id);
+                  if (context.mounted)
+                    toast(
+                      context,
+                      added
+                          ? context.t.favAddedNamed(p.name)
+                          : context.t.favRemoved,
+                    );
+                },
+              ),
             ],
           ),
           const SizedBox(height: S.md),
           Row(
             children: [
-              Text('${context.t.fromPrice} ', style: body(size: 13.5, color: C.inkSoft)),
-              Text(da(p.fromPrice), style: figs(size: 15, weight: FontWeight.w700)),
+              Text(
+                '${context.t.fromPrice} ',
+                style: body(size: 13.5, color: C.inkSoft),
+              ),
+              Text(
+                da(p.fromPrice),
+                style: figs(size: 15, weight: FontWeight.w700),
+              ),
               const Spacer(),
               if (p.available)
                 _Dot(color: C.green, label: context.t.availableNow)
@@ -96,9 +149,22 @@ class ProviderCard extends StatelessWidget {
           const SizedBox(height: S.md),
           Row(
             children: [
-              Expanded(child: Btn.accent(context.t.call, icon: PhosphorIconsBold.phone, compact: true, onTap: () => callPhone(context, p.phone))),
+              Expanded(
+                child: Btn.accent(
+                  context.t.call,
+                  icon: PhosphorIconsBold.phone,
+                  compact: true,
+                  onTap: () => callPhone(context, p.phone),
+                ),
+              ),
               const SizedBox(width: S.sm),
-              Expanded(child: Btn.outline(context.t.viewProfile, compact: true, onTap: open)),
+              Expanded(
+                child: Btn.outline(
+                  context.t.viewProfile,
+                  compact: true,
+                  onTap: open,
+                ),
+              ),
             ],
           ),
         ],
@@ -115,9 +181,16 @@ class _Dot extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
       const SizedBox(width: 5),
-      Text(label, style: body(size: 12.5, color: C.inkSoft, weight: FontWeight.w600)),
+      Text(
+        label,
+        style: body(size: 12.5, color: C.inkSoft, weight: FontWeight.w600),
+      ),
     ],
   );
 }
@@ -136,7 +209,10 @@ class _HeartButton extends StatelessWidget {
       height: 40,
       child: AnimatedSwitcher(
         duration: M.fast,
-        transitionBuilder: (c, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: M.spring), child: c),
+        transitionBuilder: (c, a) => ScaleTransition(
+          scale: CurvedAnimation(parent: a, curve: M.spring),
+          child: c,
+        ),
         child: Icon(
           on ? PhosphorIconsFill.heart : PhosphorIconsBold.heart,
           key: ValueKey(on),
@@ -154,7 +230,7 @@ class ProviderMiniCard extends StatelessWidget {
   final Provider p;
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final providers = context.watch<ProvidersCubit>();
     return SizedBox(
       width: 164,
       child: AppCard(
@@ -172,14 +248,30 @@ class ProviderMiniCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: S.md),
-            Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: title(size: 15)),
-            Text(context.t.trade(p.category), style: body(size: 13, color: C.inkSoft)),
+            Text(
+              p.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: title(size: 15),
+            ),
+            Text(
+              context.t.trade(p.category),
+              style: body(size: 13, color: C.inkSoft),
+            ),
             const SizedBox(height: 6),
-            RatingLine(s.rating(p.id), size: 13),
+            RatingLine(providers.rating(p.id), size: 13),
             const SizedBox(height: 6),
-            Text(p.commune, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(size: 12.5, color: C.inkSoft)),
+            Text(
+              p.commune,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: body(size: 12.5, color: C.inkSoft),
+            ),
             const SizedBox(height: S.sm),
-            Text(da(p.fromPrice), style: figs(size: 14, weight: FontWeight.w700, color: C.turqText)),
+            Text(
+              da(p.fromPrice),
+              style: figs(size: 14, weight: FontWeight.w700, color: C.turqText),
+            ),
           ],
         ),
       ),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fixy/features/providers/logic/providers_cubit.dart';
+import 'package:fixy/features/requests/logic/requests_cubit.dart';
+import 'package:fixy/features/reviews/logic/reviews_cubit.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
@@ -21,11 +24,15 @@ class ProviderDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final p = s.myProvider;
+    final providers = context.watch<ProvidersCubit>();
+    final requests = context.watch<RequestsCubit>();
+    final reviews = context.watch<ReviewsCubit>();
+    final p = providers.myProvider;
     if (p == null) return const SizedBox.shrink();
-    final pending = s.incoming.where((r) => r.status == RequestStatus.enAttente).toList();
-    final rating = s.rating(p.id);
+    final pending = requests.incoming
+        .where((r) => r.status == RequestStatus.enAttente)
+        .toList();
+    final rating = reviews.rating(p.id);
     final pct = (p.completion * 100).round();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -37,12 +44,19 @@ class ProviderDashboard extends StatelessWidget {
             Container(
               decoration: const BoxDecoration(
                 color: C.navy,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
               ),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(S.gutter, S.md, S.gutter, S.xl),
+                  padding: const EdgeInsets.fromLTRB(
+                    S.gutter,
+                    S.md,
+                    S.gutter,
+                    S.xl,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -54,15 +68,30 @@ class ProviderDashboard extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Bonjour ${p.name.split(' ').first}', style: title(size: 22, color: C.white)),
+                                Text(
+                                  'Bonjour ${p.name.split(' ').first}',
+                                  style: title(size: 22, color: C.white),
+                                ),
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    Text('${context.t.trade(p.category)} · ', style: body(size: 14, color: const Color(0xFFB7C4D3))),
-                                    const Icon(PhosphorIconsFill.star, size: 14, color: C.star),
+                                    Text(
+                                      '${context.t.trade(p.category)} · ',
+                                      style: body(
+                                        size: 14,
+                                        color: const Color(0xFFB7C4D3),
+                                      ),
+                                    ),
+                                    const Icon(
+                                      PhosphorIconsFill.star,
+                                      size: 14,
+                                      color: C.star,
+                                    ),
                                     const SizedBox(width: 3),
                                     Text(
-                                      rating.count == 0 ? 'Nouveau' : '${rating.average.toStringAsFixed(1).replaceAll('.', ',')} (${rating.count})',
+                                      rating.count == 0
+                                          ? 'Nouveau'
+                                          : '${rating.average.toStringAsFixed(1).replaceAll('.', ',')} (${rating.count})',
                                       style: figs(size: 14, color: C.white),
                                     ),
                                   ],
@@ -77,7 +106,7 @@ class ProviderDashboard extends StatelessWidget {
                         on: p.available,
                         onChanged: (v) {
                           p.available = v;
-                          attempt(context, () => s.saveProvider(p));
+                          attempt(context, () => providers.saveProvider(p));
                         },
                       ),
                     ],
@@ -86,24 +115,41 @@ class ProviderDashboard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(S.gutter, S.lg, S.gutter, S.xl),
+              padding: const EdgeInsets.fromLTRB(
+                S.gutter,
+                S.lg,
+                S.gutter,
+                S.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Rise(
                     child: AppCard(
-                      onTap: pct < 100 ? () => push(context, const ProviderFormScreen.edit()) : null,
+                      onTap: pct < 100
+                          ? () => push(context, const ProviderFormScreen.edit())
+                          : null,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
                               Expanded(
-                                child: Text('Profil complété', style: body(size: 15, weight: FontWeight.w700)),
+                                child: Text(
+                                  'Profil complété',
+                                  style: body(
+                                    size: 15,
+                                    weight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                               Text(
                                 '$pct %',
-                                style: figs(size: 16, weight: FontWeight.w800, color: C.turqText),
+                                style: figs(
+                                  size: 16,
+                                  weight: FontWeight.w800,
+                                  color: C.turqText,
+                                ),
                               ),
                             ],
                           ),
@@ -114,10 +160,21 @@ class ProviderDashboard extends StatelessWidget {
                               tween: Tween(begin: 0, end: p.completion),
                               duration: const Duration(milliseconds: 700),
                               curve: M.out,
-                              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: C.line, color: C.turq),
+                              builder: (_, v, _) => LinearProgressIndicator(
+                                value: v,
+                                minHeight: 10,
+                                backgroundColor: C.line,
+                                color: C.turq,
+                              ),
                             ),
                           ),
-                          if (pct < 100) ...[const SizedBox(height: S.sm), Text(_nextTip(p), style: body(size: 13.5, color: C.inkSoft))],
+                          if (pct < 100) ...[
+                            const SizedBox(height: S.sm),
+                            Text(
+                              _nextTip(p),
+                              style: body(size: 13.5, color: C.inkSoft),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -130,24 +187,65 @@ class ProviderDashboard extends StatelessWidget {
                     mainAxisSpacing: S.md,
                     crossAxisSpacing: S.md,
                     childAspectRatio: 1.55,
-                    children: [
-                      _Counter('Nouvelles demandes', s.newIncoming, PhosphorIconsBold.bellRinging, C.turqText, C.turqWash, 1),
-                      _Counter('En attente', s.incomingCount(RequestStatus.enAttente), PhosphorIconsBold.hourglass, C.amber, C.amberWash, 1),
-                      _Counter('Acceptées', s.incomingCount(RequestStatus.acceptee), PhosphorIconsBold.check, C.blue, C.blueWash, 1),
-                      _Counter('Terminées', s.incomingCount(RequestStatus.terminee), PhosphorIconsBold.checkCircle, C.green, C.greenWash, 1),
-                    ].indexed.map((e) => Rise(index: e.$1 + 1, child: e.$2)).toList(),
+                    children:
+                        [
+                              _Counter(
+                                'Nouvelles demandes',
+                                requests.newIncoming,
+                                PhosphorIconsBold.bellRinging,
+                                C.turqText,
+                                C.turqWash,
+                                1,
+                              ),
+                              _Counter(
+                                'En attente',
+                                requests.incomingCount(RequestStatus.enAttente),
+                                PhosphorIconsBold.hourglass,
+                                C.amber,
+                                C.amberWash,
+                                1,
+                              ),
+                              _Counter(
+                                'Acceptées',
+                                requests.incomingCount(RequestStatus.acceptee),
+                                PhosphorIconsBold.check,
+                                C.blue,
+                                C.blueWash,
+                                1,
+                              ),
+                              _Counter(
+                                'Terminées',
+                                requests.incomingCount(RequestStatus.terminee),
+                                PhosphorIconsBold.checkCircle,
+                                C.green,
+                                C.greenWash,
+                                1,
+                              ),
+                            ].indexed
+                            .map((e) => Rise(index: e.$1 + 1, child: e.$2))
+                            .toList(),
                   ),
                   const SizedBox(height: S.xl),
-                  SectionHeader('Demandes à traiter', action: pending.isEmpty ? null : 'Tout voir', onAction: () => AppShell.of(context)?.go(1)),
+                  SectionHeader(
+                    'Demandes à traiter',
+                    action: pending.isEmpty ? null : 'Tout voir',
+                    onAction: () => AppShell.of(context)?.go(1),
+                  ),
                   if (pending.isEmpty)
                     AppCard(
                       border: true,
                       child: Row(
                         children: [
-                          const IconTile(icon: PhosphorIconsBold.checkCircle, size: 40),
+                          const IconTile(
+                            icon: PhosphorIconsBold.checkCircle,
+                            size: 40,
+                          ),
                           const SizedBox(width: S.md),
                           Expanded(
-                            child: Text('Vous êtes à jour : aucune demande en attente.', style: body(size: 14.5, color: C.inkSoft)),
+                            child: Text(
+                              'Vous êtes à jour : aucune demande en attente.',
+                              style: body(size: 14.5, color: C.inkSoft),
+                            ),
                           ),
                         ],
                       ),
@@ -168,9 +266,12 @@ class ProviderDashboard extends StatelessWidget {
   }
 
   String _nextTip(Provider p) {
-    if (p.photo == null) return 'Ajoutez une photo : les clients font plus confiance à un visage.';
-    if (p.bio.trim().length < 30) return 'Décrivez votre savoir-faire en quelques lignes.';
-    if (p.coverage.isEmpty) return 'Indiquez les communes où vous vous déplacez.';
+    if (p.photo == null)
+      return 'Ajoutez une photo : les clients font plus confiance à un visage.';
+    if (p.bio.trim().length < 30)
+      return 'Décrivez votre savoir-faire en quelques lignes.';
+    if (p.coverage.isEmpty)
+      return 'Indiquez les communes où vous vous déplacez.';
     if (p.yearsExperience == 0) return 'Indiquez vos années d’expérience.';
     return 'Ajoutez vos tarifs.';
   }
@@ -214,13 +315,19 @@ class _AvailabilityToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-    decoration: BoxDecoration(color: C.navySoft, borderRadius: BorderRadius.circular(R.md)),
+    decoration: BoxDecoration(
+      color: C.navySoft,
+      borderRadius: BorderRadius.circular(R.md),
+    ),
     child: Row(
       children: [
         Container(
           width: 9,
           height: 9,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: on ? C.turq : const Color(0xFF6B7A8C)),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: on ? C.turq : const Color(0xFF6B7A8C),
+          ),
         ),
         const SizedBox(width: S.sm),
         Expanded(

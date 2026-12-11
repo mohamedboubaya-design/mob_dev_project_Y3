@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "775822152910",
+    "project_id": "fixy-6a510",
+    "storage_bucket": "fixy-6a510.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:775822152910:android:3dba4298d2d920f78b6c9f",
+        "android_client_info": {
+          "package_name": "dz.fixy.fixy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5mSs0McqP7fzrnVm25LAAeGPMzr__tBA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

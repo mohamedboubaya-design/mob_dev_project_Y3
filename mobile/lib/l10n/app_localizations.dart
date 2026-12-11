@@ -346,6 +346,30 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notifications;
 
+  /// No description provided for @fcmNotConfigured.
+  ///
+  /// In fr, this message translates to:
+  /// **'Firebase n’est pas encore configuré pour cette application.'**
+  String get fcmNotConfigured;
+
+  /// No description provided for @fcmPermissionDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’autorisation des notifications a été refusée.'**
+  String get fcmPermissionDenied;
+
+  /// No description provided for @fcmTokenSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identifiant FCM enregistré sur cet appareil. Copiez-le depuis la console de débogage pour envoyer un test.'**
+  String get fcmTokenSaved;
+
+  /// No description provided for @fcmEnableFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’activer les notifications.'**
+  String get fcmEnableFailed;
+
   /// No description provided for @notifyNewRequests.
   ///
   /// In fr, this message translates to:

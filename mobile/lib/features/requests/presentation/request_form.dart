@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/data/models.dart';
-import 'package:fixy/state/app_state.dart';
+
+import '../../auth/logic/auth_cubit.dart';
+import '../../providers/logic/providers_cubit.dart';
+import '../logic/requests_cubit.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/util/format.dart';
@@ -24,7 +28,9 @@ class RequestFormScreen extends StatefulWidget {
 
 class _RequestFormScreenState extends State<RequestFormScreen> {
   static const _other = 'Autre (à préciser)';
-  late String _service = widget.provider.services.isNotEmpty ? widget.provider.services.first.name : _other;
+  late String _service = widget.provider.services.isNotEmpty
+      ? widget.provider.services.first.name
+      : _other;
   final _desc = TextEditingController();
   final _address = TextEditingController();
   DateTime? _day;
@@ -36,7 +42,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   @override
   void initState() {
     super.initState();
-    final a = context.read<AppState>().location;
+    final a = context.read<ProvidersCubit>().location;
     if (a != null) _address.text = a.full;
   }
 
@@ -47,7 +53,15 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     super.dispose();
   }
 
-  DateTime? get _when => _day == null || _time == null ? null : DateTime(_day!.year, _day!.month, _day!.day, _time!.hour, _time!.minute);
+  DateTime? get _when => _day == null || _time == null
+      ? null
+      : DateTime(
+          _day!.year,
+          _day!.month,
+          _day!.day,
+          _time!.hour,
+          _time!.minute,
+        );
 
   Future<void> _pickDay() async {
     final now = DateTime.now();
@@ -70,7 +84,10 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
       helpText: context.t.reqTimeHelp,
       cancelText: context.t.cancel,
       confirmText: context.t.validate,
-      builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!),
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );
     if (t != null) setState(() => _time = t);
   }
@@ -83,7 +100,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
     }
     setState(() => _busy = true);
     try {
-      final r = await context.read<AppState>().createRequest(
+      final r = await context.read<RequestsCubit>().createRequest(
         provider: widget.provider,
         service: _service,
         description: _desc.text,
@@ -91,7 +108,12 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         scheduledAt: _when!,
         photo: _photo,
       );
-      if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => RequestConfirmationScreen(requestId: r.id)));
+      if (mounted)
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => RequestConfirmationScreen(requestId: r.id),
+          ),
+        );
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -102,8 +124,9 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.provider;
-    final s = context.watch<AppState>();
-    final addresses = s.user?.addresses ?? [];
+    final auth = context.watch<AuthCubit>();
+    final providers = context.watch<ProvidersCubit>();
+    final addresses = auth.user?.addresses ?? [];
     final services = [...p.services.map((e) => e.name), _other];
     return Scaffold(
       appBar: AppBar(title: Text(context.t.requestService)),
@@ -121,11 +144,14 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(p.name, style: title(size: 16)),
-                      Text('${context.t.trade(p.category)} · ${p.commune}', style: body(size: 13.5, color: C.inkSoft)),
+                      Text(
+                        '${context.t.trade(p.category)} · ${p.commune}',
+                        style: body(size: 13.5, color: C.inkSoft),
+                      ),
                     ],
                   ),
                 ),
-                RatingLine(s.rating(p.id)),
+                RatingLine(providers.rating(p.id)),
               ],
             ),
           ),
@@ -142,8 +168,18 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                   value: sv,
                   child: Row(
                     children: [
-                      Expanded(child: Text(sv == _other ? context.t.reqOther : sv, overflow: TextOverflow.ellipsis, style: body(weight: FontWeight.w500))),
-                      for (final rate in p.services.where((x) => x.name == sv)) Text(da(rate.priceDa), style: figs(size: 13.5, color: C.inkSoft)),
+                      Expanded(
+                        child: Text(
+                          sv == _other ? context.t.reqOther : sv,
+                          overflow: TextOverflow.ellipsis,
+                          style: body(weight: FontWeight.w500),
+                        ),
+                      ),
+                      for (final rate in p.services.where((x) => x.name == sv))
+                        Text(
+                          da(rate.priceDa),
+                          style: figs(size: 13.5, color: C.inkSoft),
+                        ),
                     ],
                   ),
                 ),
@@ -166,15 +202,28 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
               runSpacing: 8,
               children: [
                 for (final a in addresses)
-                  ChoicePill(a.label, icon: PhosphorIconsBold.mapPin, selected: _address.text == a.full, onTap: () => setState(() => _address.text = a.full)),
-                ChoicePill(context.t.reqNewAddress, icon: PhosphorIconsBold.plus, selected: false, onTap: () async {
-                  final a = await showAddressEditor(context);
-                  if (a == null || !context.mounted) return;
-                  final u = s.user!;
-                  u.addresses = [...u.addresses, a];
-                  await attempt(context, () => s.updateUser(u));
-                  setState(() => _address.text = a.full);
-                }),
+                  ChoicePill(
+                    a.label,
+                    icon: PhosphorIconsBold.mapPin,
+                    selected: _address.text == a.full,
+                    onTap: () => setState(() => _address.text = a.full),
+                  ),
+                ChoicePill(
+                  context.t.reqNewAddress,
+                  icon: PhosphorIconsBold.plus,
+                  selected: false,
+                  onTap: () async {
+                    final a = await showAddressEditor(context);
+                    if (a == null || !context.mounted) return;
+                    final u = auth.user!;
+                    u.addresses = [...u.addresses, a];
+                    await attempt(
+                      context,
+                      () => context.read<AuthCubit>().updateUser(u),
+                    );
+                    setState(() => _address.text = a.full);
+                  },
+                ),
               ],
             ),
             const SizedBox(height: S.sm),
@@ -184,21 +233,42 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             minLines: 1,
             maxLines: 2,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(hintText: context.t.reqAddressHint, prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: 20)),
+            decoration: InputDecoration(
+              hintText: context.t.reqAddressHint,
+              prefixIcon: const Icon(PhosphorIconsBold.mapPin, size: 20),
+            ),
           ),
           _Label(context.t.reqDateTime),
           Row(
             children: [
-              Expanded(child: _PickerBox(icon: PhosphorIconsBold.calendarBlank, text: _day == null ? context.t.dateLabel : dayLabel(_day!), set: _day != null, onTap: _pickDay)),
+              Expanded(
+                child: _PickerBox(
+                  icon: PhosphorIconsBold.calendarBlank,
+                  text: _day == null ? context.t.dateLabel : dayLabel(_day!),
+                  set: _day != null,
+                  onTap: _pickDay,
+                ),
+              ),
               const SizedBox(width: S.sm),
-              Expanded(child: _PickerBox(icon: PhosphorIconsBold.clock, text: _time == null ? context.t.timeLabel : _time!.format24, set: _time != null, onTap: _pickTime)),
+              Expanded(
+                child: _PickerBox(
+                  icon: PhosphorIconsBold.clock,
+                  text: _time == null ? context.t.timeLabel : _time!.format24,
+                  set: _time != null,
+                  onTap: _pickTime,
+                ),
+              ),
             ],
           ),
           _Label(context.t.reqPhoto),
           _PhotoBox(
             photo: _photo,
             onTap: () async {
-              final ph = await pickPhoto(context, title: context.t.reqPhotoTitle, allowRemove: _photo != null);
+              final ph = await pickPhoto(
+                context,
+                title: context.t.reqPhotoTitle,
+                allowRemove: _photo != null,
+              );
               if (ph != null) setState(() => _photo = ph.isEmpty ? null : ph);
             },
           ),
@@ -209,7 +279,16 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                 children: [
                   const Icon(PhosphorIconsBold.warning, size: 18, color: C.red),
                   const SizedBox(width: S.sm),
-                  Expanded(child: Text(_error!, style: body(size: 14, color: C.red, weight: FontWeight.w600))),
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: body(
+                        size: 14,
+                        color: C.red,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -218,7 +297,10 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(S.gutter, S.md, S.gutter, S.md),
-          decoration: const BoxDecoration(color: C.card, border: Border(top: BorderSide(color: C.line))),
+          decoration: const BoxDecoration(
+            color: C.card,
+            border: Border(top: BorderSide(color: C.line)),
+          ),
           child: Btn(context.t.reqConfirm, loading: _busy, onTap: _submit),
         ),
       ),
@@ -227,7 +309,8 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
 }
 
 extension on TimeOfDay {
-  String get format24 => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+  String get format24 =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 }
 
 class _Label extends StatelessWidget {
@@ -241,7 +324,12 @@ class _Label extends StatelessWidget {
 }
 
 class _PickerBox extends StatelessWidget {
-  const _PickerBox({required this.icon, required this.text, required this.set, required this.onTap});
+  const _PickerBox({
+    required this.icon,
+    required this.text,
+    required this.set,
+    required this.onTap,
+  });
   final IconData icon;
   final String text;
   final bool set;
@@ -253,12 +341,25 @@ class _PickerBox extends StatelessWidget {
     child: Container(
       height: 54,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: set ? C.turq : C.line, width: set ? 1.5 : 1)),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: set ? C.turq : C.line, width: set ? 1.5 : 1),
+      ),
       child: Row(
         children: [
           Icon(icon, size: 20, color: set ? C.turqText : C.inkSoft),
           const SizedBox(width: S.sm),
-          Expanded(child: Text(text, overflow: TextOverflow.ellipsis, style: body(weight: set ? FontWeight.w700 : FontWeight.w500, color: set ? C.ink : C.inkFaint))),
+          Expanded(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: body(
+                weight: set ? FontWeight.w700 : FontWeight.w500,
+                color: set ? C.ink : C.inkFaint,
+              ),
+            ),
+          ),
         ],
       ),
     ),
@@ -275,15 +376,30 @@ class _PhotoBox extends StatelessWidget {
     semanticLabel: photo == null ? context.t.addPhoto : context.t.changePhoto,
     child: Container(
       height: photo == null ? 96 : 180,
-      decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: C.lineStrong)),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: C.lineStrong),
+      ),
       clipBehavior: Clip.antiAlias,
       child: photo == null
           ? Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(PhosphorIconsBold.camera, size: 26, color: C.inkSoft),
+                const Icon(
+                  PhosphorIconsBold.camera,
+                  size: 26,
+                  color: C.inkSoft,
+                ),
                 const SizedBox(height: 6),
-                Text(context.t.addPhoto, style: body(size: 14, weight: FontWeight.w600, color: C.inkSoft)),
+                Text(
+                  context.t.addPhoto,
+                  style: body(
+                    size: 14,
+                    weight: FontWeight.w600,
+                    color: C.inkSoft,
+                  ),
+                ),
               ],
             )
           : Stack(
@@ -294,9 +410,22 @@ class _PhotoBox extends StatelessWidget {
                   right: 8,
                   bottom: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: C.navy.withValues(alpha: .8), borderRadius: BorderRadius.circular(R.pill)),
-                    child: Text(context.t.change, style: body(size: 12.5, color: C.white, weight: FontWeight.w700)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: C.navy.withValues(alpha: .8),
+                      borderRadius: BorderRadius.circular(R.pill),
+                    ),
+                    child: Text(
+                      context.t.change,
+                      style: body(
+                        size: 12.5,
+                        color: C.white,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ],

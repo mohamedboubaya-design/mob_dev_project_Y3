@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// On non-web platforms (`!kIsWeb`), SharedPreferences stores only small flags
 /// (`onboarded`, `session_user_id`, `seeded_v1`, `locale`,
-/// `notifications_enabled`), while collections live in SQLite (`fixy.db`).
+/// `notifications_enabled`, and the FCM token), while collections live in SQLite (`fixy.db`).
 /// Web (`kIsWeb`) falls back to JSON lists here.
 class LocalStore {
   LocalStore(this._prefs);
@@ -44,6 +44,11 @@ class LocalStore {
   Future<void> writeLocale(String value) =>
       _prefs.setString(StoreKeys.locale, value);
 
+  String? get fcmToken => _prefs.getString(StoreKeys.fcmToken);
+
+  Future<void> writeFcmToken(String value) =>
+      _prefs.setString(StoreKeys.fcmToken, value);
+
   bool get notificationsEnabled =>
       _prefs.getBool(StoreKeys.notificationsEnabled) ?? true;
 
@@ -71,6 +76,7 @@ abstract final class StoreKeys {
   static const seeded = 'seeded_v1';
   static const locale = 'locale';
   static const notificationsEnabled = 'notifications_enabled';
+  static const fcmToken = 'fcm_token';
 
   // Web-only fallback collection keys (kIsWeb) and legacy migration cleanup.
   static const users = 'users';

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fixy/features/providers/logic/providers_cubit.dart';
 
 import 'package:fixy/services/provider_service.dart';
-import 'package:fixy/state/app_state.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/icons.dart';
@@ -14,7 +15,11 @@ import 'package:fixy/l10n/tongue.dart';
 
 /// Screen 7: search field, sort pills, active filters, provider cards.
 class ResultsScreen extends StatefulWidget {
-  const ResultsScreen({super.key, required this.initial, this.autofocus = false});
+  const ResultsScreen({
+    super.key,
+    required this.initial,
+    this.autofocus = false,
+  });
   final ProviderQuery initial;
   final bool autofocus;
   @override
@@ -38,20 +43,35 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final s = context.watch<ProvidersCubit>();
     final results = s.search(_q);
     final chips = <(String, ProviderQuery)>[
-      if (_q.category != null) (context.t.trade(_q.category!), _q.copyWith(category: () => null)),
-      if (_q.wilaya != null) (_q.wilaya!, _q.copyWith(wilaya: () => null, communes: {})),
-      for (final c in _q.communes) (c, _q.copyWith(communes: {..._q.communes}..remove(c))),
-      if (_q.minRating > 0) ('${_q.minRating.toStringAsFixed(1).replaceAll('.', ',')}+ ★', _q.copyWith(minRating: 0)),
-      if (_q.maxPrice != null) ('≤ ${_q.maxPrice} DA', _q.copyWith(maxPrice: () => null)),
-      if (_q.availableToday) (context.t.availableToday, _q.copyWith(availableToday: false)),
+      if (_q.category != null)
+        (context.t.trade(_q.category!), _q.copyWith(category: () => null)),
+      if (_q.wilaya != null)
+        (_q.wilaya!, _q.copyWith(wilaya: () => null, communes: {})),
+      for (final c in _q.communes)
+        (c, _q.copyWith(communes: {..._q.communes}..remove(c))),
+      if (_q.minRating > 0)
+        (
+          '${_q.minRating.toStringAsFixed(1).replaceAll('.', ',')}+ ★',
+          _q.copyWith(minRating: 0),
+        ),
+      if (_q.maxPrice != null)
+        ('≤ ${_q.maxPrice} DA', _q.copyWith(maxPrice: () => null)),
+      if (_q.availableToday)
+        (context.t.availableToday, _q.copyWith(availableToday: false)),
       if (_q.weekend) (context.t.weekend, _q.copyWith(weekend: false)),
       if (_q.urgent) (context.t.urgent, _q.copyWith(urgent: false)),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(_q.category == null ? context.t.search : context.t.trade(_q.category!))),
+      appBar: AppBar(
+        title: Text(
+          _q.category == null
+              ? context.t.search
+              : context.t.trade(_q.category!),
+        ),
+      ),
       body: Column(
         children: [
           Padding(
@@ -66,7 +86,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     onChanged: (v) => setState(() => _q = _q.copyWith(text: v)),
                     decoration: InputDecoration(
                       hintText: context.t.resultsHint,
-                      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 20),
+                      prefixIcon: const Icon(
+                        PhosphorIconsBold.magnifyingGlass,
+                        size: 20,
+                      ),
                       suffixIcon: _text.text.isEmpty
                           ? null
                           : IconButton(
@@ -90,8 +113,15 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       Container(
                         width: 52,
                         height: 52,
-                        decoration: BoxDecoration(color: C.navy, borderRadius: BorderRadius.circular(R.md)),
-                        child: const Icon(PhosphorIconsBold.slidersHorizontal, color: C.white, size: 21),
+                        decoration: BoxDecoration(
+                          color: C.navy,
+                          borderRadius: BorderRadius.circular(R.md),
+                        ),
+                        child: const Icon(
+                          PhosphorIconsBold.slidersHorizontal,
+                          color: C.white,
+                          size: 21,
+                        ),
                       ),
                       if (_q.activeCount > 0)
                         Positioned(
@@ -101,8 +131,19 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             width: 20,
                             height: 20,
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(color: C.turq, shape: BoxShape.circle, border: Border.all(color: C.bg, width: 2)),
-                            child: Text('${_q.activeCount}', style: figs(size: 10.5, color: C.navy, weight: FontWeight.w800)),
+                            decoration: BoxDecoration(
+                              color: C.turq,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: C.bg, width: 2),
+                            ),
+                            child: Text(
+                              '${_q.activeCount}',
+                              style: figs(
+                                size: 10.5,
+                                color: C.navy,
+                                weight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ),
                     ],
@@ -120,7 +161,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 for (final sort in SortBy.values)
                   Padding(
                     padding: const EdgeInsets.only(right: S.sm),
-                    child: ChoicePill(context.t.order(sort), selected: _q.sort == sort, onTap: () => setState(() => _q = _q.copyWith(sort: sort))),
+                    child: ChoicePill(
+                      context.t.order(sort),
+                      selected: _q.sort == sort,
+                      onTap: () => setState(() => _q = _q.copyWith(sort: sort)),
+                    ),
                   ),
               ],
             ),
@@ -140,13 +185,28 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         semanticLabel: context.t.removeFilter(label),
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(10, 5, 7, 5),
-                          decoration: BoxDecoration(color: C.turqWash, borderRadius: BorderRadius.circular(R.pill)),
+                          decoration: BoxDecoration(
+                            color: C.turqWash,
+                            borderRadius: BorderRadius.circular(R.pill),
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(label, style: body(size: 12.5, weight: FontWeight.w600, color: C.turqText, height: 1.2)),
+                              Text(
+                                label,
+                                style: body(
+                                  size: 12.5,
+                                  weight: FontWeight.w600,
+                                  color: C.turqText,
+                                  height: 1.2,
+                                ),
+                              ),
                               const SizedBox(width: 4),
-                              const Icon(PhosphorIconsBold.x, size: 12, color: C.turqText),
+                              const Icon(
+                                PhosphorIconsBold.x,
+                                size: 12,
+                                color: C.turqText,
+                              ),
                             ],
                           ),
                         ),
@@ -160,8 +220,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                results.isEmpty ? context.t.noPros : context.t.prosCount(results.length),
-                style: body(size: 13.5, weight: FontWeight.w600, color: C.inkSoft),
+                results.isEmpty
+                    ? context.t.noPros
+                    : context.t.prosCount(results.length),
+                style: body(
+                  size: 13.5,
+                  weight: FontWeight.w600,
+                  color: C.inkSoft,
+                ),
               ),
             ),
           ),
@@ -172,15 +238,23 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       icon: PhosphorIconsBold.magnifyingGlass,
                       title: context.t.noMatchTitle,
                       text: context.t.noMatchText,
-                      action: _q.activeCount > 0 ? context.t.clearFilters : null,
+                      action: _q.activeCount > 0
+                          ? context.t.clearFilters
+                          : null,
                       onAction: () => setState(() => _q = _q.cleared()),
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(S.gutter, S.xs, S.gutter, S.xl),
+                    padding: const EdgeInsets.fromLTRB(
+                      S.gutter,
+                      S.xs,
+                      S.gutter,
+                      S.xl,
+                    ),
                     itemCount: results.length,
                     separatorBuilder: (_, _) => const SizedBox(height: S.md),
-                    itemBuilder: (_, i) => Rise(index: i, child: ProviderCard(results[i])),
+                    itemBuilder: (_, i) =>
+                        Rise(index: i, child: ProviderCard(results[i])),
                   ),
           ),
         ],

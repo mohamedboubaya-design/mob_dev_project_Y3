@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/data/models.dart';
+import 'package:fixy/features/providers/logic/providers_cubit.dart';
 import 'package:fixy/services/provider_service.dart';
-import 'package:fixy/state/app_state.dart';
+
 import 'package:fixy/core/theme/theme.dart';
 import 'package:fixy/core/theme/tokens.dart';
 import 'package:fixy/core/widgets/kit.dart';
@@ -17,12 +18,17 @@ class CategoriesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final s = context.watch<ProvidersCubit>();
     return Scaffold(
       appBar: AppBar(title: const Text('Services')),
       body: GridView.builder(
         padding: const EdgeInsets.fromLTRB(S.gutter, S.sm, S.gutter, S.xl),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: S.md, crossAxisSpacing: S.md, childAspectRatio: 1.05),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: S.md,
+          crossAxisSpacing: S.md,
+          childAspectRatio: 1.05,
+        ),
         itemCount: Category.values.length,
         itemBuilder: (_, i) {
           final c = Category.values[i];
@@ -30,7 +36,15 @@ class CategoriesScreen extends StatelessWidget {
           return Rise(
             index: i,
             child: AppCard(
-              onTap: () => push(context, ResultsScreen(initial: ProviderQuery(category: c, wilaya: s.location?.wilaya))),
+              onTap: () => push(
+                context,
+                ResultsScreen(
+                  initial: ProviderQuery(
+                    category: c,
+                    wilaya: s.location?.wilaya,
+                  ),
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -38,7 +52,10 @@ class CategoriesScreen extends StatelessWidget {
                   const Spacer(),
                   Text(context.t.trade(c), style: title(size: 16.5)),
                   const SizedBox(height: 2),
-                  Text(n == 0 ? 'Bientôt' : '$n artisan${n > 1 ? 's' : ''}', style: body(size: 13.5, color: C.inkSoft)),
+                  Text(
+                    n == 0 ? 'Bientôt' : '$n artisan${n > 1 ? 's' : ''}',
+                    style: body(size: 13.5, color: C.inkSoft),
+                  ),
                 ],
               ),
             ),

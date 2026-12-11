@@ -136,6 +136,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notifications => 'الإشعارات';
 
   @override
+  String get fcmNotConfigured => 'لم يتم إعداد Firebase لهذا التطبيق بعد.';
+
+  @override
+  String get fcmPermissionDenied => 'لم يتم منح إذن الإشعارات.';
+
+  @override
+  String get fcmTokenSaved =>
+      'تم حفظ معرّف FCM على هذا الجهاز. انسخه من وحدة التصحيح لإرسال إشعار تجريبي.';
+
+  @override
+  String get fcmEnableFailed => 'تعذر تفعيل الإشعارات.';
+
+  @override
   String get notifyNewRequests => 'الطلبات الجديدة';
 
   @override

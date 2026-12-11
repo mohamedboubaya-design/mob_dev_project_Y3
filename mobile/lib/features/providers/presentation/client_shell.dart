@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' hide Provider;
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:fixy/core/widgets/icons.dart';
 import 'package:fixy/core/widgets/shell.dart';
 import 'package:fixy/data/models.dart';
+import 'package:fixy/features/requests/logic/requests_cubit.dart';
 import 'package:fixy/features/favorites/presentation/favorites.dart';
 import 'package:fixy/features/providers/presentation/home.dart';
 import 'package:fixy/features/requests/presentation/my_requests.dart';
 import 'package:fixy/features/settings/presentation/settings.dart';
 import 'package:fixy/l10n/app_localizations.dart';
-import 'package:fixy/state/app_state.dart';
 
 /// Client area: Home · Requests · Favorites · Profile.
 class ClientShell extends StatelessWidget {
@@ -18,9 +18,9 @@ class ClientShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
+    final requests = context.watch<RequestsCubit>();
     final l10n = AppLocalizations.of(context)!;
-    final toRate = s.myRequests
+    final toRate = requests.myRequests
         .where((r) => r.status == RequestStatus.terminee && !r.reviewed)
         .length;
     return AppShell(

@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase config is supplied by the Firebase project owner. Keep local builds
+// usable until android/app/google-services.json is added.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "dz.fixy.fixy"
     compileSdk = flutter.compileSdkVersion

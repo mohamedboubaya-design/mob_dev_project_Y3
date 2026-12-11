@@ -137,6 +137,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notifications => 'Notifications';
 
   @override
+  String get fcmNotConfigured =>
+      'Firebase n’est pas encore configuré pour cette application.';
+
+  @override
+  String get fcmPermissionDenied =>
+      'L’autorisation des notifications a été refusée.';
+
+  @override
+  String get fcmTokenSaved =>
+      'Identifiant FCM enregistré sur cet appareil. Copiez-le depuis la console de débogage pour envoyer un test.';
+
+  @override
+  String get fcmEnableFailed => 'Impossible d’activer les notifications.';
+
+  @override
   String get notifyNewRequests => 'Nouvelles demandes';
 
   @override
