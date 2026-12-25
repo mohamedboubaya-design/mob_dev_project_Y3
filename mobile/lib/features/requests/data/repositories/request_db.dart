@@ -1,4 +1,5 @@
 import '../../../../core/database/db_base_table.dart';
+import '../../../../core/database/db_helper.dart';
 import '../../../../data/models.dart';
 
 class RequestDB extends DBBaseTable {
@@ -95,4 +96,20 @@ class RequestDB extends DBBaseTable {
 
   Future<bool> insertRequests(List<ServiceRequest> requests) =>
       insertBatch([for (final request in requests) toDbMap(request)]);
+
+  Future<List<Map<String, dynamic>>> getUnsyncedRequests() => getRecords(
+    where: 'is_synced = ?',
+    whereArgs: [0],
+    orderBy: 'created_at ASC',
+  );
+
+  Future<int> markAsSynced(String id) async {
+    final db = await DBHelper.getDatabase();
+    return db.update(
+      tableName,
+      {'is_synced': 1},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
 }

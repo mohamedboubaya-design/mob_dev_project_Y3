@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/di/service_locator.dart';
+import 'core/sync/sync_worker.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/tokens.dart';
 import 'core/util/format.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   );
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final app = await AppDependencies.load();
+  await SyncScheduler.initialize();
   await FixyMessaging.initialize(app.store);
   runApp(
     MultiBlocProvider(
