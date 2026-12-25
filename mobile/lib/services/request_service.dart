@@ -103,6 +103,7 @@ class LocalRequestService implements RequestService {
       scheduledAt: scheduledAt,
       createdAt: DateTime.now(),
       photo: photo,
+      isSynced: false,
     );
     _items.add(r);
     if (kIsWeb) {

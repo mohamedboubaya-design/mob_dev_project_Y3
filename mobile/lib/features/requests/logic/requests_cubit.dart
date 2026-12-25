@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/sync/sync_worker.dart';
 import '../../../data/models.dart';
 import '../../../services/request_service.dart';
 import '../../auth/logic/auth_cubit.dart';
@@ -37,8 +38,8 @@ class RequestsCubit extends Cubit<RequestsState> {
     required String address,
     required DateTime scheduledAt,
     String? photo,
-  }) => _run(
-    () => _service.create(
+  }) => _run(() async {
+    final created = await _service.create(
       client: _user,
       provider: provider,
       service: service,
@@ -46,8 +47,10 @@ class RequestsCubit extends Cubit<RequestsState> {
       address: address,
       scheduledAt: scheduledAt,
       photo: photo,
-    ),
-  );
+    );
+    await SyncScheduler.scheduleImmediateSync();
+    return created;
+  });
   Future<void> accept(String id) =>
       _run(() => _service.accept(id, providerId: _user.id));
   Future<void> refuse(String id) =>
